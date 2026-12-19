@@ -8,6 +8,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { type Block, type Review, openReview } from "./api";
 import { CodeBlock, FullFile } from "./Code";
 import { Constellation, PARTS, starsFor } from "./Constellation";
+import { Summary } from "./Summary";
 import { calmHue, lookOf } from "./findings";
 import { loadPlace, savePlace } from "./place";
 import type { Flight } from "./Space";
@@ -112,10 +113,10 @@ export function ReviewView({ id, version, onFly }: Props) {
       </header>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {/* The sky is a strip while reading, and opens up to fill the view at the end. */}
+        {/* The sky is a strip while reading, and opens up at the end. */}
         <div
           className={`relative shrink-0 transition-[height] duration-900 ease-in-out motion-reduce:transition-none ${
-            finished ? "h-full" : "h-34"
+            finished ? "h-1/2" : "h-34"
           }`}
         >
           <Constellation
@@ -174,9 +175,15 @@ export function ReviewView({ id, version, onFly }: Props) {
             )}
           </div>
         ) : (
-          <h2 className="absolute inset-x-0 top-6 text-center text-2xl font-semibold tracking-tight motion-safe:animate-rise">
-            Review complete
-          </h2>
+          <>
+            <h2 className="absolute inset-x-0 top-2 text-center text-2xl font-semibold tracking-tight motion-safe:animate-rise">
+              Review complete
+            </h2>
+            <Summary
+              segments={review.segments}
+              onOpen={(opened) => go(opened * PARTS.length + PARTS.indexOf("Review"))}
+            />
+          </>
         )}
 
         {/* Centred under the text, which is the left half while the file panel is open. */}

@@ -110,7 +110,9 @@ export function Constellation({ segments, stars, segment, part, onOpen }: Props)
               className="pointer-events-none absolute my-4 line-clamp-2 px-2 text-center text-xs text-secondary motion-safe:animate-rise"
               style={{ left: `${left}%`, width: `${width}%`, ...side }}
             >
-              <b style={{ color: colorOf(look) }}>{look.mark}</b> {segments[index].title}
+              <b style={{ color: colorOf(look) }}>{look.mark}</b>{" "}
+              {/* Titles don't fit between many stars; the numbers match the findings list. */}
+              {stars.length <= 8 ? segments[index].title : index + 1}
             </div>
           );
         })}
