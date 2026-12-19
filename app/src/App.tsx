@@ -4,7 +4,7 @@ import { type ReviewSummary, listReviews } from "./api";
 import { ReviewView } from "./ReviewView";
 import { Settings } from "./Settings";
 import { Sidebar } from "./Sidebar";
-import { Space, hueOf } from "./Space";
+import { type Flight, Space, hueOf } from "./Space";
 
 export default function App() {
   const [reviews, setReviews] = useState<ReviewSummary[]>([]);
@@ -12,12 +12,12 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Bumped whenever a review file changes, so the open review reloads.
   const [version, setVersion] = useState(0);
-  // The segment being read, which sets the planet and glow colour.
-  const [segment, setSegment] = useState(0);
+  // The latest move between segments, which sets the glow colour and moves the stars.
+  const [flight, setFlight] = useState<Flight>({ segment: 0, x: 0, y: 0 });
 
   useEffect(() => {
-    document.documentElement.style.setProperty("--hue", String(hueOf(segment)));
-  }, [segment]);
+    document.documentElement.style.setProperty("--hue", String(hueOf(flight.segment)));
+  }, [flight]);
 
   const refresh = useCallback(async () => {
     setReviews(await listReviews());
@@ -36,7 +36,7 @@ export default function App() {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <Space segment={segment} />
+      <Space flight={flight} />
       <Sidebar
         reviews={reviews}
         selected={current}
@@ -51,7 +51,7 @@ export default function App() {
         {settingsOpen ? (
           <Settings />
         ) : current ? (
-          <ReviewView key={current} id={current} version={version} onSegment={setSegment} />
+          <ReviewView key={current} id={current} version={version} onFly={setFlight} />
         ) : (
           <GettingStarted />
         )}

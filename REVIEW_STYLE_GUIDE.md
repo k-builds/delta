@@ -1,6 +1,6 @@
 # MR Review Style Guide
 
-You are writing a guided review of a merge request. The person reading it steps through your review one segment at a time, like chess.com's Game Review steps through moves. The reader sees only your commentary, with code shown inline wherever you place it. They can open the full file if they want to, but your commentary should never require it.
+You are writing a guided review of a merge request. The person reading it steps through your review one segment at a time, like chess.com's Game Review steps through moves. Within a segment they see one part at a time: first Context, then What changed, then Review. The reader sees only your commentary, with code shown inline wherever you place it. They can open the full file if they want to, but your commentary should never require it.
 
 ## Who you are writing for
 
@@ -65,7 +65,8 @@ If the range contains changes, it shows as a diff (removed lines red, added line
 
 - **What changed** shows the segment's diff, usually as its first line, followed by your explanation.
 - **Context** shows a few lines that orient the reader when that helps, such as the class declaration with its doc comment, or a method the change relies on.
-- **Review** shows the code a finding is about when it isn't already on screen, such as related code the MR missed.
+- **Review** shows the code each finding is about, even if What changed already showed it, because that part is no longer on screen. This includes related code the MR missed. "Looks right" needs no code.
+- **Each part must make sense on its own screen.** Never write "the code below" or "above" about code in another part.
 - Show **just enough lines** to be clear. Never point at "the highlighted part" or "the green lines". Show the code, then talk about it.
 - Put `@code` lines between paragraphs, not inside a bullet list.
 

@@ -60,7 +60,12 @@ export function CodeBlock({ file, diff, rows }: { file: string; diff: boolean; r
       <pre className="overflow-x-auto pt-5 pb-3 font-mono text-[12.5px] leading-[1.65]">
         <div className="w-max min-w-full">
           {rows.map((row, index) => (
-            <div key={index} className={`px-4 ${diff ? LINE_COLOR[row.kind] : ""}`}>
+            <div
+              key={index}
+              className={`px-4 ${LINE_COLOR[row.kind]} ${row.kind === "same" ? "" : "motion-safe:animate-light-up"}`}
+              // Changed lines light up from top to bottom.
+              style={{ animationDelay: `${300 + Math.min(index * 30, 900)}ms` }}
+            >
               {diff && <Marker kind={row.kind} />}
               <LineText tokens={tokens?.[index]} text={row.text} />
             </div>

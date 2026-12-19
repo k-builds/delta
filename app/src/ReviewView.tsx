@@ -1,39 +1,53 @@
-// One review, one segment at a time, like chess.com's Game Review steps through moves.
+// One review, one step at a time, like chess.com's Game Review steps through moves.
+// Each segment is three steps (Context, What changed, Review), and a last step shows the whole constellation.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Markdown from "react-markdown";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { type Block, type Review, openReview } from "./api";
 import { CodeBlock, FullFile } from "./Code";
+import { Constellation, PARTS, starsFor } from "./Constellation";
+import type { Flight } from "./Space";
 
 type Props = {
   id: string;
   /** Changes when the review file changes on disk, so the review reloads. */
   version: number;
-  onSegment: (index: number) => void;
+  onFly: (flight: Flight) => void;
 };
 
-export function ReviewView({ id, version, onSegment }: Props) {
+export function ReviewView({ id, version, onFly }: Props) {
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [index, setIndex] = useState(0);
+  const [step, setStep] = useState(0);
   const [showFile, setShowFile] = useState(false);
-  const commentary = useRef<HTMLDivElement>(null);
-  const currentStep = useRef<HTMLButtonElement>(null);
+  const stars = useMemo(() => (review ? starsFor(review) : []), [review]);
 
   useEffect(() => {
     setError(null);
     openReview(id).then(setReview, (e) => setError(String(e)));
   }, [id, version]);
 
-  const count = review?.segments.length ?? 0;
-  const go = (next: number) => setIndex(Math.max(0, Math.min(count - 1, next)));
+  const count = stars.length;
+  const lastStep = count * PARTS.length;
+  // A reloaded review can have fewer segments than before.
+  const current = Math.min(step, lastStep);
+  const index = Math.floor(current / PARTS.length);
+  const part = current % PARTS.length;
+  const finished = index === count;
+
+  const go = (next: number) => {
+    if (next < 0 || next > lastStep || next === current) return;
+    const sameSegment = Math.floor(next / PARTS.length) === index;
+    animate(sameSegment ? "part" : "segment", next > current, () => setStep(next));
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.target instanceof HTMLInputElement) return;
-      if (event.key === "ArrowRight") go(index + 1);
-      if (event.key === "ArrowLeft") go(index - 1);
+      if (event.key === "ArrowRight") go(current + 1);
+      if (event.key === "ArrowLeft") go(current - 1);
       if (event.key === "f") setShowFile((shown) => !shown);
       if (event.key === "Escape") setShowFile(false);
     };
@@ -41,15 +55,24 @@ export function ReviewView({ id, version, onSegment }: Props) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // Fly the backdrop along the line between the two stars.
+  const previous = useRef(0);
   useEffect(() => {
-    onSegment(index);
-    commentary.current?.scrollTo({ top: 0 });
-    currentStep.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const from = stars[previous.current];
+    const to = stars[index];
+    const distance = from && to ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
+    onFly({
+      segment: index,
+      x: distance && (to.x - from.x) / distance,
+      y: distance && (to.y - from.y) / distance,
+    });
+    previous.current = index;
   }, [index]);
 
   if (error) return <div className="p-13">Couldn't open this review: {error}</div>;
   if (!review) return null;
-  const segment = review.segments[Math.min(index, count - 1)];
+  const segment = review.segments[index];
+  const margins = showFile ? "px-6" : "px-14";
 
   return (
     <div className="flex h-full flex-col">
@@ -69,6 +92,7 @@ export function ReviewView({ id, version, onSegment }: Props) {
         <button
           className={`button ${showFile ? "button-primary" : ""}`}
           onClick={() => setShowFile(!showFile)}
+          disabled={finished}
           aria-pressed={showFile}
           title="Show the full file (F)"
         >
@@ -76,100 +100,106 @@ export function ReviewView({ id, version, onSegment }: Props) {
         </button>
       </header>
 
-      {/* The route: one stop per segment, and a ship that flies to the current one. */}
-      <nav className="overflow-x-auto border-b border-line [scrollbar-width:none]">
-        <div className="relative flex pt-2 pb-3" style={{ minWidth: `${count * 7}rem` }}>
-          {review.segments.map((step, stepIndex) => (
-            <button
-              key={stepIndex}
-              ref={stepIndex === index ? currentStep : undefined}
-              className={`min-w-0 flex-1 text-xs transition ${
-                stepIndex === index ? "font-semibold text-accent" : "text-secondary hover:text-label"
-              }`}
-              onClick={() => go(stepIndex)}
-              aria-current={stepIndex === index ? "step" : undefined}
-              title={step.title}
-            >
-              <div className="relative flex h-6 items-center justify-center">
-                <div className={`absolute inset-x-0 h-px ${stepIndex <= index ? "bg-accent/60" : "bg-line"}`} />
-                <div className={`relative size-2 ${stepIndex <= index ? "bg-accent" : "bg-secondary"}`} />
-              </div>
-              <div className="truncate px-2">{step.title}</div>
-            </button>
-          ))}
-          <svg
-            aria-hidden
-            viewBox="0 0 20 20"
-            className="pointer-events-none absolute top-2.5 size-5 -translate-x-1/2 fill-window stroke-accent stroke-2 drop-shadow-[0_0_6px_var(--color-accent)] transition-[left] duration-700 ease-in-out"
-            style={{ left: `${((index + 0.5) / count) * 100}%` }}
-          >
-            <path d="M4 3 L18 10 L4 17 Z" />
-          </svg>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {/* The sky is a strip while reading, and opens up to fill the view at the end. */}
+        <div
+          className={`relative shrink-0 transition-[height] duration-900 ease-in-out motion-reduce:transition-none ${
+            finished ? "h-full" : "h-34"
+          }`}
+        >
+          <Constellation
+            segments={review.segments}
+            stars={stars}
+            segment={index}
+            part={part}
+            onOpen={(opened) => go(opened * PARTS.length)}
+          />
         </div>
-      </nav>
 
-      <div className="flex min-h-0 flex-1">
-        <div className="relative min-w-0 flex-1">
-          <div ref={commentary} className="h-full overflow-y-auto">
+        {segment ? (
+          <div className="flex min-h-0 flex-1">
             {/* The dark wash keeps stars from showing through the text. */}
-            <article
-              key={index}
-              className="mx-auto min-h-full max-w-4xl bg-[linear-gradient(90deg,transparent,rgb(6_8_17/0.94)_7%_93%,transparent)] px-14 pt-10 pb-28 motion-safe:animate-rise"
-            >
-              <h2 className="text-2xl leading-tight font-semibold tracking-tight">{segment.title}</h2>
-              <div className="mt-1.5 text-[13px] wrap-anywhere text-secondary">{segment.file}</div>
-
-              <Part label="Context" blocks={segment.context} />
-              <Part label="What changed" blocks={segment.change} />
-              <Part label="Review" blocks={segment.review} highlight />
+            <article className="mx-auto flex min-w-0 max-w-4xl flex-1 flex-col bg-[linear-gradient(90deg,transparent,rgb(6_8_17/0.94)_7%_93%,transparent)] [view-transition-name:segment]">
+              <div className={`${margins} pt-4 pb-3`}>
+                <h2 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">{segment.title}</h2>
+                <div className="mt-1 text-[13px] wrap-anywhere text-secondary">{segment.file}</div>
+                <div className="mt-4 flex justify-start gap-x-[min(1.5rem,2%)] border-b border-line">
+                  {PARTS.map((label, partIndex) => (
+                    <button
+                      key={label}
+                      className={`caps -mb-px border-b-2 pb-2 transition ${
+                        partIndex === part ? "border-accent text-accent" : "border-transparent text-secondary hover:text-label"
+                      }`}
+                      onClick={() => go(index * PARTS.length + partIndex)}
+                      aria-current={partIndex === part ? "step" : undefined}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {/* The key gives each step a fresh scroll position. */}
+              <div
+                key={current}
+                className={`${margins} min-h-0 flex-1 overflow-y-auto pt-3 pb-28 [view-transition-name:part]`}
+              >
+                <Blocks blocks={[segment.context, segment.change, segment.review][part]} />
+              </div>
             </article>
-          </div>
 
-          <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 border border-line bg-window p-1.5 shadow-glow">
-            <button className="button" onClick={() => go(index - 1)} disabled={index === 0} title="Previous (←)">
-              Previous
-            </button>
-            <span className="caps min-w-18 text-center whitespace-nowrap text-secondary tabular-nums">
-              {index + 1} of {count}
-            </span>
-            <button
-              className="button button-primary"
-              onClick={() => go(index + 1)}
-              disabled={index === count - 1}
-              title="Next (→)"
-            >
-              Next
-            </button>
+            {showFile && (
+              <aside aria-label="Full file" className="m-4 flex w-1/2 max-w-3xl flex-col border border-accent bg-card shadow-glow">
+                <div className="truncate border-b border-line px-4 py-2 text-xs text-secondary" title={segment.file}>
+                  {segment.file.split("/").pop()}
+                </div>
+                <FullFile file={segment.file} rows={review.files[segment.file] ?? []} lines={segment.lines} />
+              </aside>
+            )}
           </div>
-        </div>
-
-        {showFile && (
-          <aside aria-label="Full file" className="m-4 flex w-1/2 max-w-3xl flex-col border border-accent bg-card shadow-glow">
-            <div className="truncate border-b border-line px-4 py-2 text-xs text-secondary" title={segment.file}>
-              {segment.file.split("/").pop()}
-            </div>
-            <FullFile file={segment.file} rows={review.files[segment.file] ?? []} lines={segment.lines} />
-          </aside>
+        ) : (
+          <h2 className="absolute inset-x-0 top-6 text-center text-2xl font-semibold tracking-tight motion-safe:animate-rise">
+            Review complete
+          </h2>
         )}
+
+        {/* Centred under the text, which is the left half while the file panel is open. */}
+        <div
+          className={`absolute bottom-5 flex -translate-x-1/2 items-center gap-2 border border-line bg-window p-1.5 shadow-glow [view-transition-name:controls] ${
+            showFile && !finished ? "left-1/4" : "left-1/2"
+          }`}
+        >
+          <button className="button" onClick={() => go(current - 1)} disabled={current === 0} title="Previous (←)">
+            Previous
+          </button>
+          <span className="caps min-w-18 text-center whitespace-nowrap text-secondary tabular-nums">
+            {finished ? "Done" : `${index + 1} of ${count}`}
+          </span>
+          <button className="button button-primary" onClick={() => go(current + 1)} disabled={finished} title="Next (→)">
+            {current === lastStep - 1 ? "Finish" : "Next"}
+          </button>
+        </div>
       </div>
     </div>
   );
 }
 
-function Part({ label, blocks, highlight }: { label: string; blocks: Block[]; highlight?: boolean }) {
-  return (
-    <section className={highlight ? "mt-9 border-l-3 border-accent bg-card p-5 shadow-glow-soft" : "mt-9"}>
-      <h3 className="caps mb-2 text-accent">{label}</h3>
-      {blocks.map((block, index) =>
-        block.type === "markdown" ? (
-          <div key={index} className="markdown">
-            <Markdown components={{ a: ExternalLink }}>{block.text}</Markdown>
-          </div>
-        ) : (
-          <CodeBlock key={index} file={block.file} diff={block.diff} rows={block.rows} />
-        ),
-      )}
-    </section>
+/** Run a state change as an animated move. styles.css has the animations, picked by data-move. */
+function animate(move: "part" | "segment", forward: boolean, update: () => void) {
+  // Older system web views don't have view transitions; there the step just changes.
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return update();
+  document.documentElement.dataset.move = `${move}-${forward ? "forward" : "back"}`;
+  document.startViewTransition(() => flushSync(update));
+}
+
+function Blocks({ blocks }: { blocks: Block[] }) {
+  return blocks.map((block, index) =>
+    block.type === "markdown" ? (
+      <div key={index} className="markdown">
+        <Markdown components={{ a: ExternalLink }}>{block.text}</Markdown>
+      </div>
+    ) : (
+      <CodeBlock key={index} file={block.file} diff={block.diff} rows={block.rows} />
+    ),
   );
 }
 
