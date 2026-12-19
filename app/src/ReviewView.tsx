@@ -8,6 +8,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { type Block, type Review, openReview } from "./api";
 import { CodeBlock, FullFile } from "./Code";
 import { Constellation, PARTS, starsFor } from "./Constellation";
+import { loadPlace, savePlace } from "./place";
 import type { Flight } from "./Space";
 
 type Props = {
@@ -26,7 +27,13 @@ export function ReviewView({ id, version, onFly }: Props) {
 
   useEffect(() => {
     setError(null);
-    openReview(id).then(setReview, (e) => setError(String(e)));
+    openReview(id).then(
+      (loaded) => {
+        setReview(loaded);
+        setStep(loadPlace(loaded));
+      },
+      (e) => setError(String(e)),
+    );
   }, [id, version]);
 
   const count = stars.length;
@@ -38,7 +45,8 @@ export function ReviewView({ id, version, onFly }: Props) {
   const finished = index === count;
 
   const go = (next: number) => {
-    if (next < 0 || next > lastStep || next === current) return;
+    if (!review || next < 0 || next > lastStep || next === current) return;
+    savePlace(review, next);
     const sameSegment = Math.floor(next / PARTS.length) === index;
     animate(sameSegment ? "part" : "segment", next > current, () => setStep(next));
   };
