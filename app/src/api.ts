@@ -42,7 +42,9 @@ export type Host = { host: string; has_token: boolean };
 
 export const listReviews = () => invoke<ReviewSummary[]>("list_reviews");
 export const openReview = (id: string) => invoke<Review>("open_review", { id });
-export const deleteReview = (id: string) => invoke<void>("delete_review", { id });
+/** Whether the merge request has new commits since the review. Fails when offline or without access. */
+export const isOutdated = (id: string) => invoke<boolean>("is_outdated", { id });
+export const deleteReview= (id: string) => invoke<void>("delete_review", { id });
 export const listHosts= () => invoke<Host[]>("list_hosts");
 /** An empty token removes the host's token. */
 export const saveToken = (host: string, token: string) => invoke<void>("save_token", { host, token });

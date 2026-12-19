@@ -81,6 +81,16 @@ impl Snapshot {
         serde_json::from_str(&json).map_err(|e| format!("Snapshot {id} is corrupt: {e}"))
     }
 
+    /// Whether the MR's commits have changed since this snapshot was taken.
+    pub fn is_outdated(&self) -> Result<bool> {
+        let head = match &self.origin {
+            Origin::Local { repo_path } => local::head(repo_path, &self.source_branch)?,
+            Origin::Github { host, repo, number } => github::head(host, repo, *number)?,
+            Origin::Gitlab { host, project, iid } => gitlab::head(host, project, *iid)?,
+        };
+        Ok(head != self.head)
+    }
+
     pub fn file(&self, path: &str) -> Option<&FileChange> {
         self.files.iter().find(|file| file.path == path)
     }

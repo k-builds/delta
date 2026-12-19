@@ -1,11 +1,13 @@
 //! Snapshot of a GitHub pull request (github.com or GitHub Enterprise), through the REST API.
 
+use serde_json::Value;
+
 use crate::http::{encode_path, get, get_json, text};
 use crate::snapshot::{Origin, Snapshot, Status, file_change};
 use crate::{Result, config};
 
 pub fn snapshot(host: &str, repo: &str, number: u64, url: &str) -> Result<Snapshot> {
-    let pr = get_json(host, &api(host, &format!("/repos/{repo}/pulls/{number}")), &headers(host, false))?;
+    let pr = pull_request(host, repo, number)?;
     let head = text(&pr, "/head/sha");
 
     // "base...head" compares against the merge base, like GitHub's own diff view.
@@ -49,6 +51,15 @@ pub fn snapshot(host: &str, repo: &str, number: u64, url: &str) -> Result<Snapsh
         extra_files: Default::default(),
         warnings: vec![],
     })
+}
+
+/// The pull request's newest commit right now.
+pub fn head(host: &str, repo: &str, number: u64) -> Result<String> {
+    Ok(text(&pull_request(host, repo, number)?, "/head/sha"))
+}
+
+fn pull_request(host: &str, repo: &str, number: u64) -> Result<Value> {
+    get_json(host, &api(host, &format!("/repos/{repo}/pulls/{number}")), &headers(host, false))
 }
 
 /// A file's bytes at a commit, or None if it doesn't exist there.

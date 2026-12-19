@@ -60,6 +60,11 @@ pub fn snapshot(repo_path: &str, target: &str) -> Result<Snapshot> {
     })
 }
 
+/// The branch's newest commit right now, whichever branch is checked out.
+pub fn head(repo_path: &str, branch: &str) -> Result<String> {
+    Ok(git(repo_path, &["rev-parse", "--verify", &format!("{branch}^{{commit}}")])?.trim().to_string())
+}
+
 /// A file's bytes at a commit, or None if it doesn't exist there.
 pub fn file_at(repo_path: &str, sha: &str, path: &str) -> Result<Option<Vec<u8>>> {
     let output = Command::new("git")

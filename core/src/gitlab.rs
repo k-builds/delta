@@ -5,7 +5,7 @@ use crate::snapshot::{Origin, Snapshot, Status, file_change};
 use crate::{Result, config};
 
 pub fn snapshot(host: &str, project: &str, iid: u64, url: &str) -> Result<Snapshot> {
-    let mr_path = format!("/projects/{}/merge_requests/{iid}", urlencoding::encode(project));
+    let mr_path = mr_path(project, iid);
     let mr = get_json(host, &api(host, &mr_path), &headers(host))?;
     let base = text(&mr, "/diff_refs/base_sha"); // the merge base
     let head = text(&mr, "/diff_refs/head_sha");
@@ -56,6 +56,16 @@ pub fn snapshot(host: &str, project: &str, iid: u64, url: &str) -> Result<Snapsh
         extra_files: Default::default(),
         warnings: vec![],
     })
+}
+
+/// The merge request's newest commit right now.
+pub fn head(host: &str, project: &str, iid: u64) -> Result<String> {
+    let mr = get_json(host, &api(host, &mr_path(project, iid)), &headers(host))?;
+    Ok(text(&mr, "/diff_refs/head_sha"))
+}
+
+fn mr_path(project: &str, iid: u64) -> String {
+    format!("/projects/{}/merge_requests/{iid}", urlencoding::encode(project))
 }
 
 /// A file's bytes at a commit, or None if it doesn't exist there.

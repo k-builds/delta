@@ -21,6 +21,15 @@ async fn open_review(id: String) -> Result<RenderedReview, String> {
     Review::load(&id).map(|review| render(&review))
 }
 
+/// Whether the MR has new commits since the review. Asks GitHub, GitLab or git.
+#[tauri::command]
+async fn is_outdated(id: String) -> Result<bool, String> {
+    // Blocking HTTP isn't allowed on the async runtime's own threads.
+    tauri::async_runtime::spawn_blocking(move || Review::load(&id)?.snapshot.is_outdated())
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// The folder watcher notices, so the sidebar updates by itself.
 #[tauri::command]
 async fn delete_review(id: String) -> Result<(), String> {
@@ -61,7 +70,14 @@ pub fn run() {
             app.manage(Mutex::new(watcher)); // kept alive for as long as the app runs
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_reviews, open_review, delete_review, list_hosts, save_token])
+        .invoke_handler(tauri::generate_handler![
+            list_reviews,
+            open_review,
+            is_outdated,
+            delete_review,
+            list_hosts,
+            save_token
+        ])
         .run(tauri::generate_context!())
         .expect("error while running Delta");
 }

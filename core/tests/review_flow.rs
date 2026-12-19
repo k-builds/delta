@@ -138,6 +138,26 @@ fn submit_reports_every_problem_then_saves_a_good_review() {
 }
 
 #[test]
+fn new_commits_make_a_snapshot_outdated() {
+    let repo = repo_with_feature_branch("outdated");
+    let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
+    assert!(!snapshot.is_outdated().unwrap());
+
+    // Commits on other branches don't matter, even when they're checked out.
+    git(&repo, &["checkout", "-q", "-b", "unrelated"]);
+    git(&repo, &["commit", "-q", "--allow-empty", "-m", "unrelated"]);
+    assert!(!snapshot.is_outdated().unwrap());
+
+    git(&repo, &["checkout", "-q", "feature"]);
+    git(&repo, &["commit", "-q", "--allow-empty", "-m", "more work"]);
+    assert!(snapshot.is_outdated().unwrap());
+
+    git(&repo, &["checkout", "-q", "main"]);
+    git(&repo, &["branch", "-q", "-D", "feature"]);
+    assert!(snapshot.is_outdated().is_err());
+}
+
+#[test]
 fn hidden_changes_skip_shown_lines_and_join_close_ones() {
     let repo = repo_with_feature_branch("hidden");
     let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();

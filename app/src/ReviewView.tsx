@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Markdown from "react-markdown";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { type Block, type Review, openReview } from "./api";
+import { type Block, type Review, isOutdated, openReview } from "./api";
 import { CodeBlock, FullFile } from "./Code";
 import { Constellation, PARTS, starsFor } from "./Constellation";
 import { Summary } from "./Summary";
@@ -23,6 +23,7 @@ type Props = {
 export function ReviewView({ id, version, onFly }: Props) {
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [warning, setWarning] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [showFile, setShowFile] = useState(false);
   const stars = useMemo(() => (review ? starsFor(review) : []), [review]);
@@ -35,6 +36,10 @@ export function ReviewView({ id, version, onFly }: Props) {
         setStep(loadPlace(loaded));
       },
       (e) => setError(String(e)),
+    );
+    isOutdated(id).then(
+      (outdated) => setWarning(outdated ? "New commits since this review. Ask your agent for a new one." : null),
+      (e) => setWarning(`Couldn't check for new commits. ${e}`),
     );
   }, [id, version]);
 
@@ -95,6 +100,7 @@ export function ReviewView({ id, version, onFly }: Props) {
           <div className="truncate text-xs text-secondary">
             {review.source_branch} → {review.target_branch}
           </div>
+          {warning && <div className="mt-1 line-clamp-2 text-xs text-warning">{warning}</div>}
         </div>
         {review.url && (
           <button className="button" onClick={() => openUrl(review.url!)} title="Open the merge request in your browser">

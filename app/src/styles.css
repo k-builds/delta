@@ -20,6 +20,7 @@
   --color-accent: oklch(0.82 0.13 var(--hue));
   --color-added: #4ade80;
   --color-removed: #fb7185;
+  --color-warning: #fbbf24;
 
   --shadow-glow: 0 0 28px oklch(0.75 0.15 var(--hue) / 0.28);
   --shadow-glow-soft: 0 0 18px oklch(0.75 0.15 var(--hue) / 0.1);
