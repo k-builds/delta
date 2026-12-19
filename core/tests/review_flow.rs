@@ -5,7 +5,7 @@ use std::process::Command;
 use std::sync::Once;
 
 use delta_core::render::{Block, render};
-use delta_core::review::{Segment, submit};
+use delta_core::review::{Review, Segment, submit};
 use delta_core::{diff_text, local};
 
 const OLD: &str = "class Greeter {\n    void greet() {\n        print(\"hi\");\n    }\n}\n";
@@ -106,6 +106,10 @@ fn submit_reports_every_problem_then_saves_a_good_review() {
         }
         other => panic!("unexpected hidden blocks: {other:#?}"),
     }
+
+    Review::delete(&review.id).unwrap();
+    assert!(Review::load(&review.id).is_err());
+    assert!(Review::delete(&review.id).is_err());
 }
 
 #[test]

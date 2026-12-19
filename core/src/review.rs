@@ -98,6 +98,11 @@ impl Review {
         serde_json::from_str(&json).map_err(|e| format!("Review {id} is corrupt: {e}"))
     }
 
+    pub fn delete(id: &str) -> Result<()> {
+        let path = delta_dir().join("reviews").join(format!("{id}.json"));
+        fs::remove_file(&path).map_err(|e| format!("Can't delete {}: {e}", path.display()))
+    }
+
     /// All saved reviews, newest first. Unreadable files are skipped.
     pub fn list() -> Vec<Summary> {
         let Ok(entries) = fs::read_dir(delta_dir().join("reviews")) else { return vec![] };

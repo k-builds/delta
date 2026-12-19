@@ -21,6 +21,12 @@ async fn open_review(id: String) -> Result<RenderedReview, String> {
     Review::load(&id).map(|review| render(&review))
 }
 
+/// The folder watcher notices, so the sidebar updates by itself.
+#[tauri::command]
+async fn delete_review(id: String) -> Result<(), String> {
+    Review::delete(&id)
+}
+
 #[tauri::command]
 async fn list_hosts() -> Vec<HostStatus> {
     config::hosts()
@@ -55,7 +61,7 @@ pub fn run() {
             app.manage(Mutex::new(watcher)); // kept alive for as long as the app runs
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![list_reviews, open_review, list_hosts, save_token])
+        .invoke_handler(tauri::generate_handler![list_reviews, open_review, delete_review, list_hosts, save_token])
         .run(tauri::generate_context!())
         .expect("error while running Delta");
 }
