@@ -144,6 +144,7 @@ export function ReviewView({ id, version, onFly }: Props) {
                 className={`${margins} min-h-0 flex-1 overflow-y-auto pt-3 pb-28 [view-transition-name:part]`}
               >
                 <Blocks blocks={[segment.context, segment.change, segment.review][part]} />
+                {PARTS[part] === "What changed" && <Hidden blocks={segment.hidden} />}
               </div>
             </article>
 
@@ -200,6 +201,23 @@ function Blocks({ blocks }: { blocks: Block[] }) {
     ) : (
       <CodeBlock key={index} file={block.file} diff={block.diff} rows={block.rows} />
     ),
+  );
+}
+
+/** Says how many changed lines the commentary left out, and opens to show them. */
+function Hidden({ blocks }: { blocks: Block[] }) {
+  const rows = blocks.flatMap((block) => (block.type === "code" ? block.rows : []));
+  const count = rows.filter((row) => row.kind !== "same" && row.text.trim()).length;
+  if (count === 0) return null;
+  return (
+    <details className="mt-6">
+      <summary className="button w-fit cursor-pointer">
+        <span className="ml-1.5">
+          {count} more changed {count === 1 ? "line" : "lines"} not shown
+        </span>
+      </summary>
+      <Blocks blocks={blocks} />
+    </details>
   );
 }
 

@@ -63,7 +63,11 @@ Put a line containing only an `@code` tag wherever the reader should see code. T
 
 If the range contains changes, it shows as a diff (removed lines red, added lines green). If it doesn't, it shows as plain code.
 
-- **What changed** shows the segment's diff, usually as its first line, followed by your explanation.
+- **What changed** shows the segment's diff, usually as its first line, followed by your explanation. **It must show all new or changed logic, including in new files.** Use several `@code` tags to skip over the rest.
+  - You may leave out only imports, licence headers, doc comments, simple constructors, getters and setters, and test code.
+  - Say in a few words what you left out, unless it's only imports, licence headers or comments. For example: "Not shown: five constructors that pass their arguments to the parent class."
+  - "The same as the decoder" is fine as an explanation, but still show the code.
+  - If that's too much code for one screen, split the segment. The reader is told how many changed lines you didn't show.
 - **Context** shows a few lines that orient the reader when that helps, such as the class declaration with its doc comment, or a method the change relies on.
 - **Review** shows the code each finding is about, even if What changed already showed it, because that part is no longer on screen. This includes related code the MR missed. "Looks right" needs no code.
 - **Each part must make sense on its own screen.** Never write "the code below" or "above" about code in another part.

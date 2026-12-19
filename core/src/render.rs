@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use crate::diff::{Kind, Row, numbered, rows};
-use crate::review::{Review, code_tags};
+use crate::review::{Review, Segment, code_tags};
 use crate::snapshot::Snapshot;
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -26,6 +26,8 @@ pub struct RenderedSegment {
     pub context: Vec<Block>,
     pub change: Vec<Block>,
     pub review: Vec<Block>,
+    /// The segment's changes that none of its parts show, so the app can say what was left out.
+    pub hidden: Vec<Block>,
 }
 
 #[derive(Serialize)]
@@ -54,6 +56,7 @@ pub fn render(review: &Review) -> RenderedReview {
             context: blocks(snapshot, &segment.context, &segment.file),
             change: blocks(snapshot, &segment.change, &segment.file),
             review: blocks(snapshot, &segment.review, &segment.file),
+            hidden: hidden(snapshot, segment),
         })
         .collect();
     let files = review
@@ -93,6 +96,35 @@ fn push_markdown(blocks: &mut Vec<Block>, text: &str) {
     if !text.trim().is_empty() {
         blocks.push(Block::Markdown { text: text.trim().to_string() });
     }
+}
+
+/// Snippets of the segment's changed lines that no @code tag in the segment shows.
+fn hidden(snapshot: &Snapshot, segment: &Segment) -> Vec<Block> {
+    // Changes this close together share a snippet, with the unchanged lines between them.
+    const MAX_GAP: usize = 6;
+
+    let Some(file) = snapshot.file(&segment.file) else { return vec![] };
+    let shown: Vec<_> = [&segment.context, &segment.change, &segment.review]
+        .into_iter()
+        .flat_map(|markdown| code_tags(markdown))
+        .filter(|tag| tag.file.is_none_or(|path| path == segment.file))
+        .map(|tag| tag.start..=tag.end)
+        .collect();
+
+    let mut ranges: Vec<(usize, usize)> = vec![];
+    let mut passed_shown_line = false;
+    for row in rows(file).iter().filter(|row| (segment.lines[0]..=segment.lines[1]).contains(&row.line)) {
+        if shown.iter().any(|range| range.contains(&row.line)) {
+            passed_shown_line = true;
+        } else if row.kind != Kind::Same && !row.text.trim().is_empty() {
+            match ranges.last_mut() {
+                Some((_, end)) if !passed_shown_line && row.line <= *end + MAX_GAP => *end = row.line,
+                _ => ranges.push((row.line, row.line)),
+            }
+            passed_shown_line = false;
+        }
+    }
+    ranges.into_iter().map(|(start, end)| snippet(snapshot, &segment.file, start, end)).collect()
 }
 
 fn snippet(snapshot: &Snapshot, file: &str, start: usize, end: usize) -> Block {

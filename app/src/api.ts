@@ -15,6 +15,8 @@ export type Segment = {
   context: Block[];
   change: Block[];
   review: Block[];
+  /** The segment's changes that none of its parts show. */
+  hidden: Block[];
 };
 
 export type Review = {

@@ -97,4 +97,37 @@ fn submit_reports_every_problem_then_saves_a_good_review() {
         }
         other => panic!("unexpected blocks: {other:#?}"),
     }
+
+    // Segment 1 shows all its changes except a blank line. Segment 2 leaves out the brace at line 4.
+    assert!(rendered.segments[0].hidden.is_empty(), "{:#?}", rendered.segments[0].hidden);
+    match &rendered.segments[1].hidden[..] {
+        [Block::Code { diff: true, rows, .. }] => {
+            assert_eq!(rows.iter().map(|row| row.line).collect::<Vec<_>>(), vec![4]);
+        }
+        other => panic!("unexpected hidden blocks: {other:#?}"),
+    }
+}
+
+#[test]
+fn hidden_changes_skip_shown_lines_and_join_close_ones() {
+    let repo = repo_with_feature_branch("hidden");
+    let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
+    snapshot.save().unwrap();
+    let hidden_lines = |change: &str| -> Vec<Vec<usize>> {
+        let review = submit(&snapshot.id, "Title", vec![segment([1, 9], change)]).unwrap();
+        let blocks = render(&review).segments.remove(0).hidden;
+        blocks
+            .iter()
+            .map(|block| match block {
+                Block::Code { rows, .. } => rows.iter().map(|row| row.line).collect(),
+                other => panic!("hidden should only be code: {other:#?}"),
+            })
+            .collect()
+    };
+
+    // Line 3 appears twice: the removed and the added print line.
+    assert_eq!(hidden_lines("No code."), vec![vec![3, 3, 4, 5, 6, 7]]);
+    assert_eq!(hidden_lines("@code 4-6"), vec![vec![3, 3], vec![7]]);
+    // Code shown from another file doesn't count, even at the same line numbers.
+    assert_eq!(hidden_lines("@code Other.java 1-1\n\n@code 3-7"), Vec::<Vec<usize>>::new());
 }
