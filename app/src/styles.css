@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/* The glow colour. App.tsx changes it for each segment; registering it lets it fade. */
+@property --hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 200;
+}
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --color-window: #060811;
+  --color-card: rgb(13 18 34 / 0.88);
+  --color-fill: rgb(148 163 220 / 0.14);
+  --color-line: rgb(148 163 220 / 0.2);
+  --color-label: #e8ecf8;
+  --color-secondary: #98a2c0;
+  --color-accent: oklch(0.82 0.13 var(--hue));
+  --color-added: #4ade80;
+  --color-removed: #fb7185;
+
+  --shadow-glow: 0 0 28px oklch(0.75 0.15 var(--hue) / 0.28);
+  --shadow-glow-soft: 0 0 18px oklch(0.75 0.15 var(--hue) / 0.1);
+
+  --animate-rise: rise 0.5s ease-out;
+  --animate-arrive: arrive 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+  @keyframes arrive {
+    from { opacity: 0; transform: translateX(60%); }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    transition: --hue 0.8s;
+  }
+  body {
+    @apply bg-window font-sans text-[15px] leading-relaxed text-label antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-mono;
+  }
+  pre {
+    tab-size: 4;
+  }
+}
+
+/* Small terminal-style lettering for labels and buttons. */
+@utility caps {
+  @apply font-mono text-[11px] font-semibold tracking-[0.14em] uppercase;
+}
+
+@layer components {
+  .nebula {
+    background:
+      radial-gradient(60% 70% at 90% 100%, oklch(0.45 0.14 var(--hue) / 0.4), transparent),
+      radial-gradient(50% 60% at 10% 0%, oklch(0.4 0.13 calc(var(--hue) + 60) / 0.28), transparent);
+  }
+
+  .button {
+    @apply caps border border-line bg-card px-3.5 py-1.5 whitespace-nowrap transition hover:border-accent hover:text-accent hover:shadow-glow active:translate-y-px disabled:pointer-events-none disabled:opacity-35;
+  }
+  .button-primary {
+    @apply border-accent bg-accent text-window hover:text-window hover:brightness-110;
+  }
+  .input {
+    @apply min-w-0 flex-1 border border-line bg-window px-3 py-1.5 text-[13px] outline-none placeholder:text-secondary focus:border-accent focus:shadow-glow;
+  }
+
+  /* Commentary text. react-markdown creates these elements, so they can't carry classes. */
+  .markdown {
+    p, ul, ol { @apply mb-3 last:mb-0; }
+    ul { @apply list-disc pl-5; }
+    ol { @apply list-decimal pl-5; }
+    li { @apply mb-1; }
+    a { @apply text-accent hover:underline; }
+    code { @apply bg-fill px-1.5 py-0.5 font-mono text-[0.85em]; }
+  }
+}

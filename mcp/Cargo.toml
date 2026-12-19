@@ -1,0 +1,11 @@
+[package]
+name = "delta-mcp"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+delta-core = { version = "0.1.0", path = "../core" }
+rmcp = { version = "3.16.0", features = ["server", "transport-io", "macros"] }
+schemars = "1.2.3"
+serde = { version = "1.0.230", features = ["derive"] }
+tokio = { version = "1.54.2", features = ["macros", "rt-multi-thread", "io-std"] }

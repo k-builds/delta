@@ -1,0 +1,100 @@
+//! The whole flow on a real (temporary) git repo: snapshot → agent text → submit → render.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::Once;
+
+use delta_core::render::{Block, render};
+use delta_core::review::{Segment, submit};
+use delta_core::{diff_text, local};
+
+const OLD: &str = "class Greeter {\n    void greet() {\n        print(\"hi\");\n    }\n}\n";
+const NEW: &str = "class Greeter {\n    void greet() {\n        print(message());\n    }\n\n    String message() {\n        return \"hi\";\n    }\n}\n";
+
+fn temp_dir(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("delta-test-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    dir
+}
+
+fn git(repo: &Path, args: &[&str]) {
+    let status = Command::new("git").arg("-C").arg(repo).args(args).status().unwrap();
+    assert!(status.success(), "git {args:?} failed");
+}
+
+/// A repo where branch "feature" changes Greeter.java compared to "main".
+fn repo_with_feature_branch(name: &str) -> PathBuf {
+    static DELTA_HOME: Once = Once::new();
+    // SAFETY: set once, before any test reads it.
+    DELTA_HOME.call_once(|| unsafe { std::env::set_var("DELTA_HOME", temp_dir("home")) });
+
+    let repo = temp_dir(name);
+    git(&repo, &["init", "-q", "-b", "main"]);
+    git(&repo, &["config", "user.email", "test@example.com"]);
+    git(&repo, &["config", "user.name", "Test"]);
+    std::fs::write(repo.join("Greeter.java"), OLD).unwrap();
+    std::fs::write(repo.join("Other.java"), "class Other {}\n").unwrap();
+    git(&repo, &["add", "."]);
+    git(&repo, &["commit", "-q", "-m", "first"]);
+    git(&repo, &["checkout", "-q", "-b", "feature"]);
+    std::fs::write(repo.join("Greeter.java"), NEW).unwrap();
+    git(&repo, &["commit", "-q", "-am", "extract message()"]);
+    repo
+}
+
+fn segment(lines: [usize; 2], change: &str) -> Segment {
+    Segment {
+        title: "Step".into(),
+        file: "Greeter.java".into(),
+        lines,
+        context: "Context.".into(),
+        change: change.into(),
+        review: "**Looks right.**".into(),
+    }
+}
+
+#[test]
+fn local_branch_snapshot_and_agent_text() {
+    let repo = repo_with_feature_branch("snapshot");
+    let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
+
+    assert_eq!(snapshot.source_branch, "feature");
+    assert_eq!(snapshot.files.len(), 1);
+    let text = diff_text::mr_text(&snapshot, &[]);
+    assert!(text.contains("## Greeter.java (modified, +5 −1)"), "{text}");
+    assert!(text.contains("-     3          print(\"hi\");"), "{text}");
+    assert!(text.contains("+     3          print(message());"), "{text}");
+    assert!(text.contains("+     6      String message() {"), "{text}");
+}
+
+#[test]
+fn submit_reports_every_problem_then_saves_a_good_review() {
+    let repo = repo_with_feature_branch("submit");
+    let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
+    snapshot.save().unwrap();
+
+    // Only covers the call site, has a bad @code range, and points at a missing file.
+    let bad = vec![segment([3, 3], "@code 1-99\n\n@code Missing.java 1-2")];
+    let problems = submit(&snapshot.id, "Title", bad).unwrap_err();
+    assert!(problems.iter().any(|p| p.contains("goes past the end of Greeter.java (9 lines)")), "{problems:#?}");
+    assert!(problems.iter().any(|p| p.contains("\"Missing.java\" doesn't exist at head")), "{problems:#?}");
+    // Like git, the diff adds the closing brace at line 4 and keeps the old one at line 8.
+    assert!(problems.iter().any(|p| p.starts_with("not covered: Greeter.java lines 6-7")), "{problems:#?}");
+
+    let good = vec![
+        segment([5, 9], "New method:\n\n@code 6-8"),
+        segment([1, 4], "@code 3-3\n\nUses it.\n\n@code Other.java 1-1"),
+    ];
+    let review = submit(&snapshot.id, "Extract message()", good).unwrap();
+    assert_eq!(review.id, format!("local-{}-feature-main", repo.file_name().unwrap().to_str().unwrap()));
+
+    let rendered = render(&review);
+    match &rendered.segments[1].change[..] {
+        [Block::Code { diff: true, rows, .. }, Block::Markdown { text }, Block::Code { diff: false, .. }] => {
+            assert_eq!(rows.len(), 2); // the removed and the added print line
+            assert_eq!(text, "Uses it.");
+        }
+        other => panic!("unexpected blocks: {other:#?}"),
+    }
+}
