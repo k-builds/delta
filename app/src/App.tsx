@@ -4,7 +4,8 @@ import { type ReviewSummary, listReviews } from "./api";
 import { ReviewView } from "./ReviewView";
 import { Settings } from "./Settings";
 import { Sidebar } from "./Sidebar";
-import { type Flight, Space, hueOf } from "./Space";
+import { type Flight, Space } from "./Space";
+import { calmHue } from "./findings";
 
 export default function App() {
   const [reviews, setReviews] = useState<ReviewSummary[]>([]);
@@ -13,10 +14,10 @@ export default function App() {
   // Bumped whenever a review file changes, so the open review reloads.
   const [version, setVersion] = useState(0);
   // The latest move between segments, which sets the glow colour and moves the stars.
-  const [flight, setFlight] = useState<Flight>({ segment: 0, x: 0, y: 0 });
+  const [flight, setFlight] = useState<Flight>({ hue: calmHue(0), x: 0, y: 0 });
 
   useEffect(() => {
-    document.documentElement.style.setProperty("--hue", String(hueOf(flight.segment)));
+    document.documentElement.style.setProperty("--hue", String(flight.hue));
   }, [flight]);
 
   const refresh = useCallback(async () => {

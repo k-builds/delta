@@ -1,6 +1,7 @@
 // The review as a constellation: one star per segment, joined in reading order.
 
 import type { Review, Segment } from "./api";
+import { colorOf, lookOf } from "./findings";
 
 export const PARTS = ["Context", "What changed", "Review"];
 
@@ -70,27 +71,34 @@ export function Constellation({ segments, stars, segment, part, onOpen }: Props)
         })}
       </svg>
 
-      {stars.map((star, index) => (
-        <button
-          key={index}
-          className="group absolute grid size-9 -translate-1/2 place-items-center"
-          style={{ left: `${star.x}%`, top: `${star.y}%` }}
-          onClick={() => onOpen(index)}
-          aria-label={`Segment ${index + 1}: ${segments[index].title}`}
-          aria-current={index === segment ? "step" : undefined}
-          title={segments[index].title}
-        >
-          <span
-            className={`rounded-full transition duration-700 group-hover:scale-150 ${
-              index <= segment ? "bg-white shadow-star" : "bg-secondary/60"
-            }`}
-            style={{ width: star.size * 2, height: star.size * 2 }}
-          />
-        </button>
-      ))}
+      {stars.map((star, index) => {
+        const look = lookOf(segments[index], index);
+        const name = `${index + 1}. ${segments[index].title}${look.label && ` (${look.label})`}`;
+        // Segments with findings show their colour from the start. The others are grey until reached.
+        const unread = look.mark ? "bg-current opacity-70" : "bg-secondary/60";
+        const read = `shadow-star ${look.mark ? "bg-current" : "bg-white"}`;
+        return (
+          <button
+            key={index}
+            className="group absolute grid size-9 -translate-1/2 place-items-center"
+            style={{ left: `${star.x}%`, top: `${star.y}%`, color: colorOf(look) }}
+            onClick={() => onOpen(index)}
+            aria-label={name}
+            aria-current={index === segment ? "step" : undefined}
+            title={name}
+          >
+            <span
+              className={`rounded-full transition duration-700 group-hover:scale-150 ${index <= segment ? read : unread}`}
+              style={{ width: star.size * 2, height: star.size * 2 }}
+            />
+            {!finished && <span className="caps absolute top-full -mt-0.5">{look.mark}</span>}
+          </button>
+        );
+      })}
 
       {finished &&
         stars.map((star, index) => {
+          const look = lookOf(segments[index], index);
           const width = 100 / stars.length;
           const left = Math.max(0, Math.min(100 - width, star.x - width / 2));
           // Upper stars get their title above and lower ones below, clear of the lines.
@@ -102,7 +110,7 @@ export function Constellation({ segments, stars, segment, part, onOpen }: Props)
               className="pointer-events-none absolute my-4 line-clamp-2 px-2 text-center text-xs text-secondary motion-safe:animate-rise"
               style={{ left: `${left}%`, width: `${width}%`, ...side }}
             >
-              {segments[index].title}
+              <b style={{ color: colorOf(look) }}>{look.mark}</b> {segments[index].title}
             </div>
           );
         })}

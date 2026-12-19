@@ -17,7 +17,11 @@ export type Segment = {
   review: Block[];
   /** The segment's changes that none of its parts show. */
   hidden: Block[];
+  /** Null in reviews written before Delta recorded findings. */
+  findings: Finding[] | null;
 };
+
+export type Finding = { kind: "bug" | "risk" | "question" | "nit"; summary: string };
 
 export type Review = {
   id: string;

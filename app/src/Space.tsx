@@ -6,11 +6,8 @@ import { useEffect, useRef } from "react";
 const CRUISE = { x: 0.004, y: 0.001 };
 const WARP = 1.1;
 
-/** Where the reader is, and the direction (length 1, or 0 for no flight) they flew to get there. */
-export type Flight = { segment: number; x: number; y: number };
-
-/** Cyan to pink. Skips green and red, which mean added and removed. */
-export const hueOf = (segment: number) => 200 + ((segment * 30) % 150);
+/** The glow colour where the reader is now, and the direction (length 1, or 0 for no flight) they flew to get there. */
+export type Flight = { hue: number; x: number; y: number };
 
 export function Space({ flight }: { flight: Flight }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

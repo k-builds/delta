@@ -83,11 +83,14 @@ The code under review is often written by AI, and the human reviewer's job is th
 
 ## Submitting
 
-Submit the review with `submit_review`: the `diff_id`, a `title` (the MR's title), and the segments in reading order. Each segment has `title`, `file`, `lines`, `context`, `change` and `review`.
+Submit the review with `submit_review`: the `diff_id`, a `title` (the MR's title), and the segments in reading order. Each segment has `title`, `file`, `lines`, `context`, `change`, `review` and `findings`.
 
 - `file` is a changed file's path, exactly as shown in the diff.
 - `lines` is an inclusive range `[start, end]`, using the line numbers printed in the diff. Those are the **new** file's numbers, and a removed line carries the number of the line now in its place, so a range covers the removals inside it too. The reader's full-file view centres on this range.
 - A segment covers one file and one continuous range. Unchanged lines inside the range are fine.
+- `findings` lists every finding in the segment's `review`, worst first, or `[]` when it looks right. The app colours the segment by its worst finding. Each one has:
+  - `kind`: `bug`, `risk`, `question` or `nit`, matching its label in the text.
+  - `summary`: one short plain sentence that makes sense without reading the segment. For example: "If writing the response fails halfway, the user gets a broken page instead of an error."
 - `@code` tags use the same numbering. For files the MR didn't change, use the numbers `read_file` shows.
 - If `submit_review` lists problems, fix all of them and submit again.
 

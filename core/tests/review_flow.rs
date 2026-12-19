@@ -5,7 +5,7 @@ use std::process::Command;
 use std::sync::Once;
 
 use delta_core::render::{Block, render};
-use delta_core::review::{Review, Segment, submit};
+use delta_core::review::{Finding, FindingKind, Review, Segment, submit};
 use delta_core::{diff_text, local};
 
 const OLD: &str = "class Greeter {\n    void greet() {\n        print(\"hi\");\n    }\n}\n";
@@ -51,7 +51,32 @@ fn segment(lines: [usize; 2], change: &str) -> Segment {
         context: "Context.".into(),
         change: change.into(),
         review: "**Looks right.**".into(),
+        findings: Some(vec![]),
     }
+}
+
+#[test]
+fn findings_must_match_the_review_text() {
+    let repo = repo_with_feature_branch("findings");
+    let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
+    snapshot.save().unwrap();
+    let submit_with = |review: &str, findings: Option<Vec<Finding>>| {
+        submit(&snapshot.id, "Title", vec![Segment { review: review.into(), findings, ..segment([1, 9], "Text.") }])
+    };
+    let risk = Finding { kind: FindingKind::Risk, summary: "It can fail.".into() };
+
+    let missing = submit_with("**Looks right.**", None).unwrap_err();
+    assert_eq!(missing, vec!["segment 1: \"findings\" is missing. Use [] when the change looks right."]);
+    assert!(submit_with("**Risk:** it can fail.", Some(vec![])).unwrap_err()[0].contains("doesn't list"));
+    assert!(submit_with("**Looks right.**", Some(vec![risk.clone()])).unwrap_err()[0].contains("lists a Risk"));
+
+    let review = submit_with("- **Risk (existed before this MR):** it can fail.", Some(vec![risk.clone()])).unwrap();
+    assert_eq!(render(&review).segments[0].findings, Some(vec![risk]));
+
+    // A review saved before findings existed still opens.
+    let mut old = serde_json::to_value(&review).unwrap();
+    old["segments"][0].as_object_mut().unwrap().remove("findings");
+    assert!(serde_json::from_value::<Review>(old).unwrap().segments[0].findings.is_none());
 }
 
 #[test]

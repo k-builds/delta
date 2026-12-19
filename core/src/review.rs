@@ -28,6 +28,27 @@ pub struct Segment {
     pub change: String,
     /// Markdown. Is the change correct? Findings labelled Bug / Risk / Question / Nit, or "Looks right."
     pub review: String,
+    /// Every finding in `review`, worst first, or [] when it looks right.
+    // None only in reviews saved before findings existed.
+    #[schemars(required)]
+    pub findings: Option<Vec<Finding>>,
+}
+
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+pub struct Finding {
+    pub kind: FindingKind,
+    /// One short plain-text sentence that makes sense without reading the segment.
+    pub summary: String,
+}
+
+/// The same labels the review text uses.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum FindingKind {
+    Bug,
+    Risk,
+    Question,
+    Nit,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]

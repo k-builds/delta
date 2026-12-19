@@ -1,7 +1,7 @@
 //! Check a review's segments against the MR. Every problem is a sentence the agent can act on.
 
 use crate::diff::{Kind, line_count, rows};
-use crate::review::{CODE_TAG, Segment, code_tags};
+use crate::review::{CODE_TAG, FindingKind, Segment, code_tags};
 use crate::snapshot::{Snapshot, Status};
 
 pub fn check(snapshot: &Snapshot, segments: &[Segment]) -> Vec<String> {
@@ -52,6 +52,29 @@ fn check_segment(snapshot: &Snapshot, segment: &Segment, name: &str, problems: &
                 Some(count) => check_range(&what, tag.start, tag.end, file, count, problems),
                 None => problems.push(format!("{what}: \"{file}\" doesn't exist at head")),
             }
+        }
+    }
+    check_findings(segment, name, problems);
+}
+
+/// The findings list must match the labels in the review text, since the app shows both.
+fn check_findings(segment: &Segment, name: &str, problems: &mut Vec<String>) {
+    let Some(findings) = &segment.findings else {
+        problems.push(format!("{name}: \"findings\" is missing. Use [] when the change looks right."));
+        return;
+    };
+    for finding in findings.iter().filter(|finding| finding.summary.trim().is_empty()) {
+        problems.push(format!("{name}: a {:?} finding has an empty summary", finding.kind));
+    }
+    for kind in [FindingKind::Bug, FindingKind::Risk, FindingKind::Question, FindingKind::Nit] {
+        let label = format!("**{kind:?}");
+        let in_text = segment.review.contains(&label);
+        let in_list = findings.iter().any(|finding| finding.kind == kind);
+        if in_text && !in_list {
+            problems.push(format!("{name}: the review text has a \"{label}\" that \"findings\" doesn't list"));
+        }
+        if in_list && !in_text {
+            problems.push(format!("{name}: \"findings\" lists a {kind:?}, but the review text has no \"{label}:**\""));
         }
     }
 }

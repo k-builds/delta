@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* The glow colour. App.tsx changes it for each segment; registering it lets it fade. */
+/* The glow colour. App.tsx sets it from each segment's result; registering it lets it fade. */
 @property --hue {
   syntax: "<number>";
   inherits: true;
@@ -23,7 +23,7 @@
 
   --shadow-glow: 0 0 28px oklch(0.75 0.15 var(--hue) / 0.28);
   --shadow-glow-soft: 0 0 18px oklch(0.75 0.15 var(--hue) / 0.1);
-  --shadow-star: 0 0 10px 2px var(--color-accent);
+  --shadow-star: 0 0 10px 2px currentcolor;
 
   --animate-rise: rise 0.8s 0.5s ease-out backwards;
   --animate-light-up: light-up 0.5s ease-out backwards;

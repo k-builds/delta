@@ -8,6 +8,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { type Block, type Review, openReview } from "./api";
 import { CodeBlock, FullFile } from "./Code";
 import { Constellation, PARTS, starsFor } from "./Constellation";
+import { calmHue, lookOf } from "./findings";
 import { loadPlace, savePlace } from "./place";
 import type { Flight } from "./Space";
 
@@ -69,17 +70,19 @@ export function ReviewView({ id, version, onFly }: Props) {
     const from = stars[previous.current];
     const to = stars[index];
     const distance = from && to ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
+    const segment = review?.segments[index];
     onFly({
-      segment: index,
+      hue: segment ? lookOf(segment, index).hue : calmHue(0),
       x: distance && (to.x - from.x) / distance,
       y: distance && (to.y - from.y) / distance,
     });
     previous.current = index;
-  }, [index]);
+  }, [index, review]);
 
   if (error) return <div className="p-13">Couldn't open this review: {error}</div>;
   if (!review) return null;
   const segment = review.segments[index];
+  const look = segment && lookOf(segment, index);
   const margins = showFile ? "px-6" : "px-14";
 
   return (
@@ -124,7 +127,7 @@ export function ReviewView({ id, version, onFly }: Props) {
           />
         </div>
 
-        {segment ? (
+        {segment && look ? (
           <div className="flex min-h-0 flex-1">
             {/* The dark wash keeps stars from showing through the text. */}
             <article className="mx-auto flex min-w-0 max-w-4xl flex-1 flex-col bg-[linear-gradient(90deg,transparent,rgb(6_8_17/0.94)_7%_93%,transparent)] [view-transition-name:segment]">
@@ -144,6 +147,11 @@ export function ReviewView({ id, version, onFly }: Props) {
                       {label}
                     </button>
                   ))}
+                  {!showFile && (
+                    <span className="caps ml-auto text-accent">
+                      {look.mark} {look.label}
+                    </span>
+                  )}
                 </div>
               </div>
               {/* The key gives each step a fresh scroll position. */}
