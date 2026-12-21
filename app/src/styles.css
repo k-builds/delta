@@ -21,9 +21,12 @@
   --color-added: #4ade80;
   --color-removed: #fb7185;
   --color-warning: #fbbf24;
+  --color-square-light: #e9d6b4;
+  --color-square-dark: #a8794e;
 
-  --shadow-glow: 0 0 28px oklch(0.75 0.15 var(--hue) / 0.28);
-  --shadow-glow-soft: 0 0 18px oklch(0.75 0.15 var(--hue) / 0.1);
+  /* Tailwind copies shadows into each class, so the colour is a variable that themes can change. */
+  --shadow-glow: 0 0 28px var(--glow);
+  --shadow-glow-soft: 0 0 18px var(--glow-soft);
   --shadow-star: 0 0 10px 2px currentcolor;
 
   --animate-rise: rise 0.8s 0.5s ease-out backwards;
@@ -38,6 +41,8 @@
 
 @layer base {
   :root {
+    --glow: oklch(0.75 0.15 var(--hue) / 0.28);
+    --glow-soft: oklch(0.75 0.15 var(--hue) / 0.1);
     color-scheme: dark;
     transition: --hue 0.8s;
   }
@@ -50,6 +55,31 @@
   pre {
     tab-size: 4;
   }
+}
+
+/* The chess theme: a warm wooden board, plain shadows instead of glow, and no monospace headings.
+   Unlayered, so these win over the defaults above. */
+[data-theme="chess"] {
+  --color-window: #1f1d1a;
+  --color-card: rgb(44 41 37 / 0.96);
+  --color-fill: rgb(255 240 220 / 0.08);
+  --color-line: rgb(255 240 220 / 0.14);
+  --color-label: #ede7dd;
+  --color-secondary: #a8a093;
+  --color-accent: #d9ad62;
+  --glow: rgb(0 0 0 / 0.5);
+  --glow-soft: rgb(0 0 0 / 0.3);
+}
+[data-theme="chess"] :is(h1, h2, h3),
+[data-theme="chess"] :is(.caps, .button) {
+  font-family: var(--font-sans);
+}
+[data-theme="chess"] ::-webkit-scrollbar-thumb {
+  background-color: rgb(255 240 220 / 0.3);
+}
+.board {
+  background: repeating-conic-gradient(rgb(255 240 220 / 0.035) 0 25%, transparent 0 50%) 0 0 / 128px 128px;
+  mask-image: radial-gradient(ellipse at 50% 40%, black, transparent 75%);
 }
 
 /* Scroll bars: a thin floating line with no track, which takes the glow colour on hover.

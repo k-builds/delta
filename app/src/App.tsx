@@ -4,8 +4,9 @@ import { type ReviewSummary, listReviews } from "./api";
 import { ReviewView } from "./ReviewView";
 import { Settings } from "./Settings";
 import { Sidebar } from "./Sidebar";
-import { type Flight, Space } from "./Space";
+import type { Flight } from "./Space";
 import { calmHue } from "./findings";
+import { applyTheme, loadTheme } from "./themes";
 
 export default function App() {
   const [reviews, setReviews] = useState<ReviewSummary[]>([]);
@@ -15,6 +16,9 @@ export default function App() {
   const [version, setVersion] = useState(0);
   // The latest move between segments, which sets the glow colour and moves the stars.
   const [flight, setFlight] = useState<Flight>({ hue: calmHue(0), x: 0, y: 0 });
+  const [theme, setTheme] = useState(loadTheme);
+
+  useEffect(() => applyTheme(theme), [theme]);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--hue", String(flight.hue));
@@ -37,7 +41,7 @@ export default function App() {
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <Space flight={flight} />
+      <theme.Backdrop flight={flight} />
       <Sidebar
         reviews={reviews}
         selected={current}
@@ -50,9 +54,9 @@ export default function App() {
       />
       <main className="min-w-0 flex-1">
         {settingsOpen ? (
-          <Settings />
+          <Settings theme={theme} onTheme={setTheme} />
         ) : current ? (
-          <ReviewView key={current} id={current} version={version} onFly={setFlight} />
+          <ReviewView key={current} id={current} version={version} onFly={setFlight} theme={theme} />
         ) : (
           <GettingStarted />
         )}
