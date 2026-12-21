@@ -52,11 +52,16 @@ export function Board() {
   return <div aria-hidden className="board pointer-events-none fixed inset-0 -z-10" />;
 }
 
-/** One square per segment. The knight stands on the one you're reading. */
+/** One square per segment. The king stands on the one you're reading. */
 export function Rank({ segments, segment, onOpen }: ProgressProps) {
+  const finished = segment === segments.length;
   return (
     <nav aria-label="Segments" className="flex h-full items-center justify-center px-6">
-      <div className="flex w-full max-w-5xl justify-center shadow-[0_6px_18px_rgb(0_0_0/0.45)]">
+      {/* Squares are at most 4rem, and the board is exactly as wide as they are, so the king can be placed in percent. */}
+      <div
+        className="relative flex shadow-[0_6px_18px_rgb(0_0_0/0.45)] [container-type:inline-size]"
+        style={{ width: `min(100%, ${segments.length * 4}rem)` }}
+      >
         {segments.map((each, index) => {
           const look = segmentLook(each);
           const current = index === segment;
@@ -64,7 +69,7 @@ export function Rank({ segments, segment, onOpen }: ProgressProps) {
           return (
             <button
               key={index}
-              className={`relative aspect-square max-w-16 flex-1 transition hover:brightness-110 ${
+              className={`relative aspect-square flex-1 transition hover:brightness-110 ${
                 index % 2 ? "bg-square-dark" : "bg-square-light"
               }`}
               onClick={() => onOpen(index)}
@@ -80,19 +85,45 @@ export function Rank({ segments, segment, onOpen }: ProgressProps) {
               >
                 {index + 1}
               </span>
-              {current && (
-                <span className="absolute inset-0 grid place-items-center text-[min(2.6rem,4.2vw)] leading-none text-white [text-shadow:0_2px_3px_rgb(0_0_0/0.6)] motion-safe:animate-rise">
-                  ♞
-                </span>
-              )}
               <span className="absolute -top-2 -right-2 z-10">
                 <Badge look={look} />
               </span>
             </button>
           );
         })}
+        {/* One king for the whole rank, so it slides to the next square instead of appearing there. */}
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute inset-y-0 z-[5] grid place-items-center transition-[left,opacity] duration-500 ease-[cubic-bezier(0.45,0,0.2,1)] motion-reduce:transition-none ${
+            finished ? "opacity-0" : ""
+          }`}
+          style={{
+            width: `${100 / segments.length}%`,
+            left: `${(Math.min(segment, segments.length - 1) * 100) / segments.length}%`,
+          }}
+        >
+          <King />
+        </span>
       </div>
     </nav>
+  );
+}
+
+/** Drawn rather than the ♚ character, whose size and position change with each system's font. */
+function King() {
+  return (
+    <svg
+      viewBox="0 0 40 40"
+      className="size-[82%] drop-shadow-[0_2px_2px_rgb(0_0_0/0.55)]"
+      fill="white"
+      stroke="#3b3128"
+      strokeWidth={1.6}
+      strokeLinejoin="round"
+    >
+      <path d="M18.5 3h3v3.5H25v3h-3.5V13h-3V9.5H15v-3h3.5z" />
+      <path d="M9 30c-4-7-1.5-15 5-14.5 2.5.2 4.5 2 6 4.5 1.5-2.5 3.5-4.3 6-4.5 6.5-.5 9 7.5 5 14.5z" />
+      <rect x="8" y="31.5" width="24" height="5" rx="1.5" />
+    </svg>
   );
 }
 
