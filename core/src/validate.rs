@@ -66,6 +66,9 @@ fn check_findings(segment: &Segment, name: &str, problems: &mut Vec<String>) {
     for finding in findings.iter().filter(|finding| finding.summary.trim().is_empty()) {
         problems.push(format!("{name}: a {:?} finding has an empty summary", finding.kind));
     }
+    if segment.review.to_lowercase().contains("looks right") && findings.iter().any(|f| f.kind != FindingKind::Nit) {
+        problems.push(format!("{name}: the review says \"Looks right\" but lists a bug, risk or question. Drop \"Looks right\"."));
+    }
     for kind in [FindingKind::Bug, FindingKind::Risk, FindingKind::Question, FindingKind::Nit] {
         let label = format!("**{kind:?}");
         let in_text = segment.review.contains(&label);

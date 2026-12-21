@@ -45,6 +45,7 @@ Tell the change as a story. Each segment may build on what earlier segments expl
 ### 3. Review: is this change correct?
 - Be honest and specific. "Looks right" is a fine verdict when it is true. Don't invent problems.
 - **When nothing is wrong, keep it to one or two sentences:** "**Looks right.**" plus, at most, why the most likely worry is not a problem.
+- Never write "Looks right" when the segment has a **Bug**, **Risk** or **Question**, even if the logic itself is fine. Go straight to the findings. A **Nit** alone is fine.
 - Start each finding with a label:
   - **Bug**: it will behave wrongly.
   - **Risk**: it could break under some condition.

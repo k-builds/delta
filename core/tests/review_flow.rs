@@ -68,7 +68,11 @@ fn findings_must_match_the_review_text() {
     let missing = submit_with("**Looks right.**", None).unwrap_err();
     assert_eq!(missing, vec!["segment 1: \"findings\" is missing. Use [] when the change looks right."]);
     assert!(submit_with("**Risk:** it can fail.", Some(vec![])).unwrap_err()[0].contains("doesn't list"));
-    assert!(submit_with("**Looks right.**", Some(vec![risk.clone()])).unwrap_err()[0].contains("lists a Risk"));
+    assert!(submit_with("**Looks right.**", Some(vec![risk.clone()])).unwrap_err().iter().any(|e| e.contains("lists a Risk")));
+    let mixed = submit_with("**Looks right.** **Risk:** it can fail.", Some(vec![risk.clone()])).unwrap_err();
+    assert!(mixed[0].contains("Drop \"Looks right\""));
+    let nit = Finding { kind: FindingKind::Nit, summary: "Rename it.".into() };
+    assert!(submit_with("**Looks right.** **Nit:** rename it.", Some(vec![nit])).is_ok());
 
     let review = submit_with("- **Risk (existed before this MR):** it can fail.", Some(vec![risk.clone()])).unwrap();
     assert_eq!(render(&review).segments[0].findings, Some(vec![risk]));
