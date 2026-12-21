@@ -109,20 +109,32 @@ export function Rank({ segments, segment, onOpen }: ProgressProps) {
   );
 }
 
-/** Drawn rather than the ♚ character, whose size and position change with each system's font. */
+/** The white king from Colin M.L. Burnett's chess set, used under the BSD licence (see THIRD_PARTY_NOTICES.md).
+ *  An image rather than the ♚ character, whose size and position change with each system's font. */
 function King() {
   return (
     <svg
-      viewBox="0 0 40 40"
-      className="size-[82%] drop-shadow-[0_2px_2px_rgb(0_0_0/0.55)]"
-      fill="white"
-      stroke="#3b3128"
-      strokeWidth={1.6}
+      viewBox="0 0 45 45"
+      className="size-full drop-shadow-[0_2px_2px_rgb(0_0_0/0.45)]"
+      fill="none"
+      fillRule="evenodd"
+      stroke="#000"
+      strokeLinecap="round"
       strokeLinejoin="round"
+      strokeWidth={1.5}
     >
-      <path d="M18.5 3h3v3.5H25v3h-3.5V13h-3V9.5H15v-3h3.5z" />
-      <path d="M9 30c-4-7-1.5-15 5-14.5 2.5.2 4.5 2 6 4.5 1.5-2.5 3.5-4.3 6-4.5 6.5-.5 9 7.5 5 14.5z" />
-      <rect x="8" y="31.5" width="24" height="5" rx="1.5" />
+      <path strokeLinejoin="miter" d="M22.5 11.63V6M20 8h5" />
+      <path
+        fill="#fff"
+        strokeLinecap="butt"
+        strokeLinejoin="miter"
+        d="M22.5 25s4.5-7.5 3-10.5c0 0-1-2.5-3-2.5s-3 2.5-3 2.5c-1.5 3 3 10.5 3 10.5"
+      />
+      <path
+        fill="#fff"
+        d="M12.5 37c5.5 3.5 14.5 3.5 20 0v-7s9-4.5 6-10.5c-4-6.5-13.5-3.5-16 4V27v-3.5c-2.5-7.5-12-10.5-16-4-3 6 6 10.5 6 10.5v7"
+      />
+      <path d="M12.5 30c5.5-3 14.5-3 20 0m-20 3.5c5.5-3 14.5-3 20 0m-20 3.5c5.5-3 14.5-3 20 0" />
     </svg>
   );
 }
