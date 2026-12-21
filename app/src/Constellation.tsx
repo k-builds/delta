@@ -1,8 +1,7 @@
 // The review as a constellation: one star per segment, joined in reading order.
 
 import type { Review, Segment } from "./api";
-import { lookOf } from "./findings";
-import type { ProgressProps } from "./themes";
+import { colorOf, lookOf } from "./findings";
 
 export const PARTS = ["Context", "What changed", "Review"];
 
@@ -38,7 +37,16 @@ function seededRandom(seed: string) {
   };
 }
 
-export function Constellation({ segments, stars, segment, part, onOpen }: ProgressProps) {
+type Props = {
+  segments: Segment[];
+  stars: Star[];
+  /** Equal to the number of segments once the review is finished. */
+  segment: number;
+  part: number;
+  onOpen: (segment: number) => void;
+};
+
+export function Constellation({ segments, stars, segment, part, onOpen }: Props) {
   const finished = segment === stars.length;
   const current = stars[Math.min(segment, stars.length - 1)];
 
@@ -73,7 +81,7 @@ export function Constellation({ segments, stars, segment, part, onOpen }: Progre
           <button
             key={index}
             className="group absolute grid size-9 -translate-1/2 place-items-center"
-            style={{ left: `${star.x}%`, top: `${star.y}%`, color: look.color }}
+            style={{ left: `${star.x}%`, top: `${star.y}%`, color: colorOf(look) }}
             onClick={() => onOpen(index)}
             aria-label={name}
             aria-current={index === segment ? "step" : undefined}
@@ -102,7 +110,7 @@ export function Constellation({ segments, stars, segment, part, onOpen }: Progre
               className="pointer-events-none absolute my-4 line-clamp-2 px-2 text-center text-xs text-secondary motion-safe:animate-rise"
               style={{ left: `${left}%`, width: `${width}%`, ...side }}
             >
-              <b style={{ color: look.color }}>{look.mark}</b>{" "}
+              <b style={{ color: colorOf(look) }}>{look.mark}</b>{" "}
               {/* Titles don't fit between many stars; the numbers match the findings list. */}
               {stars.length <= 8 ? segments[index].title : index + 1}
             </div>

@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { type Host, listHosts, saveToken } from "./api";
-import { THEMES, type Theme } from "./themes";
 
-export function Settings({ theme, onTheme }: { theme: Theme; onTheme: (theme: Theme) => void }) {
+export function Settings() {
   const [hosts, setHosts] = useState<Host[]>([]);
   const [newHost, setNewHost] = useState("");
   const refresh = () => listHosts().then(setHosts);
@@ -17,24 +16,7 @@ export function Settings({ theme, onTheme }: { theme: Theme; onTheme: (theme: Th
     <div className="h-full overflow-y-auto">
       <div data-tauri-drag-region className="h-13" />
       <div className="mx-auto max-w-2xl px-8 pb-10">
-        <h1 className="mb-6 text-[28px] font-semibold tracking-tight">Settings</h1>
-
-        <h2 className="caps mb-3 text-secondary">Theme</h2>
-        <div role="radiogroup" aria-label="Theme" className="mb-10 flex gap-2">
-          {THEMES.map((each) => (
-            <button
-              key={each.id}
-              role="radio"
-              aria-checked={each.id === theme.id}
-              className={`button ${each.id === theme.id ? "button-primary" : ""}`}
-              onClick={() => onTheme(each)}
-            >
-              {each.name}
-            </button>
-          ))}
-        </div>
-
-        <h2 className="caps mb-3 text-secondary">Tokens</h2>
+        <h1 className="mb-2 text-[28px] font-semibold tracking-tight">Settings</h1>
         <p className="text-secondary">
           Delta reads merge requests with a personal access token per host. Tokens are stored in your system keychain.
           Public GitHub repos work without one.

@@ -7,10 +7,9 @@ import Markdown from "react-markdown";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { type Block, type Review, isOutdated, openReview } from "./api";
 import { CodeBlock, FullFile } from "./Code";
-import { PARTS, starsFor } from "./Constellation";
+import { Constellation, PARTS, starsFor } from "./Constellation";
 import { Summary } from "./Summary";
-import { calmHue } from "./findings";
-import type { Theme } from "./themes";
+import { calmHue, lookOf } from "./findings";
 import { loadPlace, savePlace } from "./place";
 import type { Flight } from "./Space";
 
@@ -19,10 +18,9 @@ type Props = {
   /** Changes when the review file changes on disk, so the review reloads. */
   version: number;
   onFly: (flight: Flight) => void;
-  theme: Theme;
 };
 
-export function ReviewView({ id, version, onFly, theme }: Props) {
+export function ReviewView({ id, version, onFly }: Props) {
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -80,7 +78,7 @@ export function ReviewView({ id, version, onFly, theme }: Props) {
     const distance = from && to ? Math.hypot(to.x - from.x, to.y - from.y) : 0;
     const segment = review?.segments[index];
     onFly({
-      hue: (segment && theme.segmentLook(segment, index).hue) || calmHue(0),
+      hue: segment ? lookOf(segment, index).hue : calmHue(0),
       x: distance && (to.x - from.x) / distance,
       y: distance && (to.y - from.y) / distance,
     });
@@ -90,7 +88,7 @@ export function ReviewView({ id, version, onFly, theme }: Props) {
   if (error) return <div className="p-13">Couldn't open this review: {error}</div>;
   if (!review) return null;
   const segment = review.segments[index];
-  const look = segment && theme.segmentLook(segment, index);
+  const look = segment && lookOf(segment, index);
   const margins = showFile ? "px-6" : "px-14";
 
   return (
@@ -121,13 +119,13 @@ export function ReviewView({ id, version, onFly, theme }: Props) {
       </header>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {/* A strip while reading, which the space theme opens up at the end. */}
+        {/* The sky is a strip while reading, and opens up at the end. */}
         <div
           className={`relative shrink-0 transition-[height] duration-900 ease-in-out motion-reduce:transition-none ${
-            finished && theme.tallAtEnd ? "h-1/2" : "h-34"
+            finished ? "h-1/2" : "h-34"
           }`}
         >
-          <theme.Progress
+          <Constellation
             segments={review.segments}
             stars={stars}
             segment={index}
@@ -160,15 +158,15 @@ export function ReviewView({ id, version, onFly, theme }: Props) {
                   ))}
                 </div>
                 {look.label && (
-                  <div className="caps mt-5 flex items-center gap-2" style={{ color: look.color }}>
-                    <theme.Badge look={look} /> {look.label}
+                  <div className="caps mt-5 text-accent">
+                    {look.mark} {look.label}
                   </div>
                 )}
               </nav>
               {/* The dark wash keeps stars from showing through the text. The key gives each step a fresh scroll position. */}
               <article
                 key={current}
-                className={`${margins} mx-auto min-h-0 max-w-4xl min-w-0 flex-1 overflow-y-auto bg-[linear-gradient(90deg,transparent,color-mix(in_srgb,var(--color-window)_94%,transparent)_7%_93%,transparent)] pt-4 pb-28 [view-transition-name:part]`}
+                className={`${margins} mx-auto min-h-0 max-w-4xl min-w-0 flex-1 overflow-y-auto bg-[linear-gradient(90deg,transparent,rgb(6_8_17/0.94)_7%_93%,transparent)] pt-4 pb-28 [view-transition-name:part]`}
               >
                 <Blocks blocks={[segment.context, segment.change, segment.review][part]} />
                 {PARTS[part] === "What changed" && <Hidden blocks={segment.hidden} />}
@@ -188,14 +186,11 @@ export function ReviewView({ id, version, onFly, theme }: Props) {
           </div>
         ) : (
           <>
-            <h2
-              className={`${theme.tallAtEnd ? "absolute inset-x-0 top-2" : "mt-2 mb-5"} text-center text-2xl font-semibold tracking-tight motion-safe:animate-rise`}
-            >
+            <h2 className="absolute inset-x-0 top-2 text-center text-2xl font-semibold tracking-tight motion-safe:animate-rise">
               Review complete
             </h2>
             <Summary
               segments={review.segments}
-              theme={theme}
               onOpen={(opened) => go(opened * PARTS.length + PARTS.indexOf("Review"))}
             />
           </>
