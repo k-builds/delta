@@ -136,16 +136,18 @@ export function ReviewView({ id, version, onFly }: Props) {
 
         {segment && look ? (
           <div className="flex min-h-0 flex-1">
-            {/* The dark wash keeps stars from showing through the text. */}
-            <article className="mx-auto flex min-w-0 max-w-4xl flex-1 flex-col bg-[linear-gradient(90deg,transparent,rgb(6_8_17/0.94)_7%_93%,transparent)] [view-transition-name:segment]">
-              <div className={`${margins} pt-4 pb-3`}>
-                <h2 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">{segment.title}</h2>
-                <div className="mt-1 text-[13px] wrap-anywhere text-secondary">{segment.file}</div>
-                <div className="mt-4 flex justify-start gap-x-[min(1.5rem,2%)] border-b border-line">
+            {/* Only the text sits in the middle; where you are lives in the rail. */}
+            <div className="flex min-w-0 flex-1 [view-transition-name:segment]">
+              <nav aria-label="Segment" className="w-48 shrink-0 pt-5 pl-6">
+                <h2 className="leading-snug font-semibold wrap-anywhere">{segment.title}</h2>
+                <div className="mt-1 truncate text-xs text-secondary" title={segment.file}>
+                  {segment.file.split("/").pop()}
+                </div>
+                <div className="mt-5 flex flex-col border-l border-line">
                   {PARTS.map((label, partIndex) => (
                     <button
                       key={label}
-                      className={`caps -mb-px border-b-2 pb-2 transition ${
+                      className={`caps -ml-px border-l-2 py-1.5 pl-3 text-left transition ${
                         partIndex === part ? "border-accent text-accent" : "border-transparent text-secondary hover:text-label"
                       }`}
                       onClick={() => go(index * PARTS.length + partIndex)}
@@ -154,22 +156,24 @@ export function ReviewView({ id, version, onFly }: Props) {
                       {label}
                     </button>
                   ))}
-                  {!showFile && (
-                    <span className="caps ml-auto text-accent">
-                      {look.mark} {look.label}
-                    </span>
-                  )}
                 </div>
-              </div>
-              {/* The key gives each step a fresh scroll position. */}
-              <div
+                {look.label && (
+                  <div className="caps mt-5 text-accent">
+                    {look.mark} {look.label}
+                  </div>
+                )}
+              </nav>
+              {/* The dark wash keeps stars from showing through the text. The key gives each step a fresh scroll position. */}
+              <article
                 key={current}
-                className={`${margins} min-h-0 flex-1 overflow-y-auto pt-3 pb-28 [view-transition-name:part]`}
+                className={`${margins} mx-auto min-h-0 max-w-4xl min-w-0 flex-1 overflow-y-auto bg-[linear-gradient(90deg,transparent,rgb(6_8_17/0.94)_7%_93%,transparent)] pt-4 pb-28 [view-transition-name:part]`}
               >
                 <Blocks blocks={[segment.context, segment.change, segment.review][part]} />
                 {PARTS[part] === "What changed" && <Hidden blocks={segment.hidden} />}
-              </div>
-            </article>
+              </article>
+              {/* Balances the rail so the text stays centred, when there's room. */}
+              {!showFile && <div className="w-48 shrink-0 max-xl:hidden" />}
+            </div>
 
             {showFile && (
               <aside aria-label="Full file" className="m-4 flex w-1/2 max-w-3xl flex-col border border-accent bg-card shadow-glow">
