@@ -21,7 +21,7 @@ export type Segment = {
   findings: Finding[] | null;
 };
 
-export type Finding = { kind: "bug" | "risk" | "question" | "nit"; summary: string };
+export type Finding = { kind: "bug" | "risk" | "question" | "nit"; summary: string; existed_before: boolean };
 
 export type Review = {
   id: string;

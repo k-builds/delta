@@ -66,8 +66,14 @@ fn check_findings(segment: &Segment, name: &str, problems: &mut Vec<String>) {
     for finding in findings.iter().filter(|finding| finding.summary.trim().is_empty()) {
         problems.push(format!("{name}: a {:?} finding has an empty summary", finding.kind));
     }
-    if segment.review.to_lowercase().contains("looks right") && findings.iter().any(|f| f.kind != FindingKind::Nit) {
+    let text = segment.review.to_lowercase();
+    if text.contains("looks right") && findings.iter().any(|f| f.kind != FindingKind::Nit && !f.existed_before) {
         problems.push(format!("{name}: the review says \"Looks right\" but lists a bug, risk or question. Drop \"Looks right\"."));
+    }
+    if text.contains("existed before this mr") != findings.iter().any(|f| f.existed_before) {
+        problems.push(format!(
+            "{name}: mark a finding \"existed_before\": true exactly when the text says \"(existed before this MR)\""
+        ));
     }
     for kind in [FindingKind::Bug, FindingKind::Risk, FindingKind::Question, FindingKind::Nit] {
         let label = format!("**{kind:?}");

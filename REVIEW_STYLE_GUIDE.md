@@ -45,13 +45,13 @@ Tell the change as a story. Each segment may build on what earlier segments expl
 ### 3. Review: is this change correct?
 - Be honest and specific. "Looks right" is a fine verdict when it is true. Don't invent problems.
 - **When nothing is wrong, keep it to one or two sentences:** "**Looks right.**" plus, at most, why the most likely worry is not a problem.
-- Never write "Looks right" when the segment has a **Bug**, **Risk** or **Question**, even if the logic itself is fine. Go straight to the findings. A **Nit** alone is fine.
+- Never write "Looks right" when the segment has a **Bug**, **Risk** or **Question** that this MR causes, even if the logic itself is fine. Go straight to the findings. A **Nit**, or problems that existed before this MR, can follow "Looks right".
 - Start each finding with a label:
   - **Bug**: it will behave wrongly.
   - **Risk**: it could break under some condition.
   - **Question**: something the author should confirm.
   - **Nit**: minor.
-- Mark problems the MR didn't cause as **(existed before this MR)**.
+- Mark problems the MR didn't cause in the label, like **Risk (existed before this MR):**. They are worth knowing, but the reader is told they are outside this MR.
 - Point out **related code the MR missed**, such as another place with the same pattern that wasn't changed.
 - When you flag something, say what would happen (the input or condition, and the bad result).
 
@@ -89,9 +89,10 @@ Submit the review with `submit_review`: the `diff_id`, a `title` (the MR's title
 - `file` is a changed file's path, exactly as shown in the diff.
 - `lines` is an inclusive range `[start, end]`, using the line numbers printed in the diff. Those are the **new** file's numbers, and a removed line carries the number of the line now in its place, so a range covers the removals inside it too. The reader's full-file view centres on this range.
 - A segment covers one file and one continuous range. Unchanged lines inside the range are fine.
-- `findings` lists every finding in the segment's `review`, worst first, or `[]` when it looks right. The app colours the segment by its worst finding. Each one has:
+- `findings` lists every finding in the segment's `review`, worst first, or `[]` when it looks right. The app colours the segment by its worst finding this MR causes. Each one has:
   - `kind`: `bug`, `risk`, `question` or `nit`, matching its label in the text.
   - `summary`: one short plain sentence that makes sense without reading the segment. For example: "If writing the response fails halfway, the user gets a broken page instead of an error."
+  - `existed_before`: `true` for a problem marked **(existed before this MR)**, otherwise leave it out.
 - `@code` tags use the same numbering. For files the MR didn't change, use the numbers `read_file` shows.
 - If `submit_review` lists problems, fix all of them and submit again.
 

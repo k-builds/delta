@@ -63,7 +63,8 @@ fn findings_must_match_the_review_text() {
     let submit_with = |review: &str, findings: Option<Vec<Finding>>| {
         submit(&snapshot.id, "Title", vec![Segment { review: review.into(), findings, ..segment([1, 9], "Text.") }])
     };
-    let risk = Finding { kind: FindingKind::Risk, summary: "It can fail.".into() };
+    let risk = Finding { kind: FindingKind::Risk, summary: "It can fail.".into(), existed_before: false };
+    let old_risk = Finding { existed_before: true, ..risk.clone() };
 
     let missing = submit_with("**Looks right.**", None).unwrap_err();
     assert_eq!(missing, vec!["segment 1: \"findings\" is missing. Use [] when the change looks right."]);
@@ -71,11 +72,13 @@ fn findings_must_match_the_review_text() {
     assert!(submit_with("**Looks right.**", Some(vec![risk.clone()])).unwrap_err().iter().any(|e| e.contains("lists a Risk")));
     let mixed = submit_with("**Looks right.** **Risk:** it can fail.", Some(vec![risk.clone()])).unwrap_err();
     assert!(mixed[0].contains("Drop \"Looks right\""));
-    let nit = Finding { kind: FindingKind::Nit, summary: "Rename it.".into() };
+    let nit = Finding { kind: FindingKind::Nit, summary: "Rename it.".into(), existed_before: false };
     assert!(submit_with("**Looks right.** **Nit:** rename it.", Some(vec![nit])).is_ok());
 
-    let review = submit_with("- **Risk (existed before this MR):** it can fail.", Some(vec![risk.clone()])).unwrap();
-    assert_eq!(render(&review).segments[0].findings, Some(vec![risk]));
+    let old_text = "**Looks right.** **Risk (existed before this MR):** it can fail.";
+    assert!(submit_with(old_text, Some(vec![risk.clone()])).unwrap_err().iter().any(|e| e.contains("existed_before")));
+    let review = submit_with(old_text, Some(vec![old_risk.clone()])).unwrap();
+    assert_eq!(render(&review).segments[0].findings, Some(vec![old_risk]));
 
     // A review saved before findings existed still opens.
     let mut old = serde_json::to_value(&review).unwrap();

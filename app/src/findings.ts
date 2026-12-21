@@ -16,10 +16,10 @@ export const LOOKS: Record<Finding["kind"], Look> = {
   nit: { label: "Nit", mark: "", hue: 230 },
 };
 
-/** The look of the segment's worst finding. */
+/** The look of the segment's worst finding that this MR causes. */
 export function lookOf(segment: Segment, index: number): Look {
   const worst = (["bug", "risk", "question"] as const).find((kind) =>
-    segment.findings?.some((finding) => finding.kind === kind),
+    segment.findings?.some((finding) => finding.kind === kind && !finding.existed_before),
   );
   if (worst) return LOOKS[worst];
   // Segments with nothing to worry about move between cyan and violet.

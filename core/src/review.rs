@@ -39,6 +39,9 @@ pub struct Finding {
     pub kind: FindingKind,
     /// One short plain-text sentence that makes sense without reading the segment.
     pub summary: String,
+    /// True when the problem was already there before this MR, so the MR didn't cause it.
+    #[serde(default)]
+    pub existed_before: bool,
 }
 
 /// The same labels the review text uses.
