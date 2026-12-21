@@ -18,6 +18,10 @@ use crate::{Result, delta_dir, validate};
 pub struct Segment {
     /// Short name for this step, e.g. "New helper: handleAsyncError()".
     pub title: String,
+    /// One plain sentence: what this step does, shown in the overview's list of steps.
+    // None only in reviews saved before overviews existed.
+    #[schemars(required)]
+    pub summary: Option<String>,
     /// Path of a changed file, exactly as shown by get_mr_diff.
     pub file: String,
     /// Inclusive line range [start, end] in that file, numbered as in get_mr_diff.
@@ -61,6 +65,9 @@ pub struct Review {
     pub id: String,
     pub created_at: DateTime<Utc>,
     pub title: String,
+    /// Markdown shown before the first segment. None in reviews saved before overviews existed.
+    #[serde(default)]
+    pub overview: Option<String>,
     pub snapshot: Snapshot,
     pub segments: Vec<Segment>,
 }
@@ -79,7 +86,12 @@ pub struct Summary {
 
 /// Check the segments against the MR and, if they pass, save the review.
 /// On failure, returns every problem at once so the agent can fix them in one pass.
-pub fn submit(diff_id: &str, title: &str, segments: Vec<Segment>) -> std::result::Result<Review, Vec<String>> {
+pub fn submit(
+    diff_id: &str,
+    title: &str,
+    overview: &str,
+    segments: Vec<Segment>,
+) -> std::result::Result<Review, Vec<String>> {
     let mut snapshot = Snapshot::load(diff_id).map_err(|e| vec![e])?;
 
     // Fetch unchanged files that @code tags point at, so the review can show them offline.
@@ -92,7 +104,10 @@ pub fn submit(diff_id: &str, title: &str, segments: Vec<Segment>) -> std::result
         }
     }
 
-    let problems = validate::check(&snapshot, &segments);
+    let mut problems = validate::check(&snapshot, &segments);
+    if overview.trim().is_empty() {
+        problems.insert(0, "\"overview\" is empty".to_string());
+    }
     if !problems.is_empty() {
         return Err(problems);
     }
@@ -101,6 +116,7 @@ pub fn submit(diff_id: &str, title: &str, segments: Vec<Segment>) -> std::result
         id: review_id(&snapshot),
         created_at: Utc::now(),
         title: title.to_string(),
+        overview: Some(overview.to_string()),
         snapshot,
         segments,
     };

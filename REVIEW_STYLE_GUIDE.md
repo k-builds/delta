@@ -29,6 +29,12 @@ Your review must give them enough understanding to approve the MR or push back o
 
 Tell the change as a story. Each segment may build on what earlier segments explained, and never on later ones. Order by understanding, not by file path.
 
+## The overview
+
+The reader sees the overview before segment 1, followed by the list of segment titles with each segment's `summary`.
+- **`overview`:** two or three plain sentences. What the MR does for a user or caller, and why it was needed (the problem before). No code, no `@code` tags, no class names the reader can't place yet.
+- **`summary`** (one per segment): one plain sentence saying what that step does, e.g. "Adds a helper that turns a failed request into an error response." Don't repeat the title.
+
 ## The three parts of every segment
 
 ### 1. Context: where are we, and what is this code?
@@ -84,7 +90,7 @@ The code under review is often written by AI, and the human reviewer's job is th
 
 ## Submitting
 
-Submit the review with `submit_review`: the `diff_id`, a `title` (the MR's title), and the segments in reading order. Each segment has `title`, `file`, `lines`, `context`, `change`, `review` and `findings`.
+Submit the review with `submit_review`: the `diff_id`, a `title` (the MR's title), the `overview`, and the segments in reading order. Each segment has `title`, `summary`, `file`, `lines`, `context`, `change`, `review` and `findings`.
 
 - `file` is a changed file's path, exactly as shown in the diff.
 - `lines` is an inclusive range `[start, end]`, using the line numbers printed in the diff. Those are the **new** file's numbers, and a removed line carries the number of the line now in its place, so a range covers the removals inside it too. The reader's full-file view centres on this range.

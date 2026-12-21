@@ -52,6 +52,8 @@ struct SubmitReviewArgs {
     diff_id: String,
     /// The MR's title, or a short summary if it has none.
     title: String,
+    /// Markdown shown before the first segment: what the MR does and why, in two or three plain sentences.
+    overview: String,
     /// The review's segments, in reading order.
     segments: Vec<Segment>,
 }
@@ -110,7 +112,7 @@ impl Delta {
     /// nothing is saved and every problem is listed: fix them all and call again.
     #[tool]
     async fn submit_review(&self, Parameters(args): Parameters<SubmitReviewArgs>) -> Result<String, String> {
-        blocking(move || match review::submit(&args.diff_id, &args.title, args.segments) {
+        blocking(move || match review::submit(&args.diff_id, &args.title, &args.overview, args.segments) {
             Ok(review) => Ok(format!(
                 "Saved \"{}\" ({} segments). Open Delta to read it.",
                 review.title,

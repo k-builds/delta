@@ -10,6 +10,8 @@ export type Block =
 
 export type Segment = {
   title: string;
+  /** One line for the overview. Null in reviews written before Delta had overviews. */
+  summary: string | null;
   file: string;
   lines: [number, number];
   context: Block[];
@@ -31,12 +33,14 @@ export type Review = {
   source_branch: string;
   target_branch: string;
   created_at: string;
+  /** Markdown shown before segment 1. Null in reviews written before Delta had overviews. */
+  overview: string | null;
   segments: Segment[];
   /** Full rows of each segment's file, for the full-file panel. */
   files: Record<string, Row[]>;
 };
 
-export type ReviewSummary = Omit<Review, "segments" | "files">;
+export type ReviewSummary = Omit<Review, "overview" | "segments" | "files">;
 
 export type Host = { host: string; has_token: boolean };
 

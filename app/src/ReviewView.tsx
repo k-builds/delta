@@ -44,17 +44,22 @@ export function ReviewView({ id, version, onFly }: Props) {
   }, [id, version]);
 
   const count = stars.length;
-  const lastStep = count * PARTS.length;
+  // Reviews with an overview start with it as step 0; older ones start at segment 1.
+  const intro = review?.overview ? 1 : 0;
+  const stepOf = (segment: number, part = 0) => intro + segment * PARTS.length + part;
+  const segmentOf = (step: number) => (step < intro ? -1 : Math.floor((step - intro) / PARTS.length));
+  const lastStep = stepOf(count);
   // A reloaded review can have fewer segments than before.
   const current = Math.min(step, lastStep);
-  const index = Math.floor(current / PARTS.length);
-  const part = current % PARTS.length;
+  const overview = current < intro;
+  const index = Math.max(0, segmentOf(current));
+  const part = overview ? -1 : (current - intro) % PARTS.length;
   const finished = index === count;
 
   const go = (next: number) => {
     if (!review || next < 0 || next > lastStep || next === current) return;
     savePlace(review, next);
-    const sameSegment = Math.floor(next / PARTS.length) === index;
+    const sameSegment = segmentOf(next) === segmentOf(current);
     animate(sameSegment ? "part" : "segment", next > current, () => setStep(next));
   };
 
@@ -110,7 +115,7 @@ export function ReviewView({ id, version, onFly }: Props) {
         <button
           className={`button ${showFile ? "button-primary" : ""}`}
           onClick={() => setShowFile(!showFile)}
-          disabled={finished}
+          disabled={finished || overview}
           aria-pressed={showFile}
           title="Show the full file (F)"
         >
@@ -130,11 +135,13 @@ export function ReviewView({ id, version, onFly }: Props) {
             stars={stars}
             segment={index}
             part={part}
-            onOpen={(opened) => go(opened * PARTS.length)}
+            onOpen={(opened) => go(stepOf(opened))}
           />
         </div>
 
-        {segment && look ? (
+        {overview ? (
+          <Overview review={review} onOpen={(opened) => go(stepOf(opened))} />
+        ) : segment && look ? (
           <div className="flex min-h-0 flex-1">
             {/* Only the text sits in the middle; where you are lives in the rail. */}
             <div className="flex min-w-0 flex-1 [view-transition-name:segment]">
@@ -150,7 +157,7 @@ export function ReviewView({ id, version, onFly }: Props) {
                       className={`caps -ml-px border-l-2 py-1.5 pl-3 text-left transition ${
                         partIndex === part ? "border-accent text-accent" : "border-transparent text-secondary hover:text-label"
                       }`}
-                      onClick={() => go(index * PARTS.length + partIndex)}
+                      onClick={() => go(stepOf(index, partIndex))}
                       aria-current={partIndex === part ? "step" : undefined}
                     >
                       {label}
@@ -191,7 +198,7 @@ export function ReviewView({ id, version, onFly }: Props) {
             </h2>
             <Summary
               segments={review.segments}
-              onOpen={(opened) => go(opened * PARTS.length + PARTS.indexOf("Review"))}
+              onOpen={(opened) => go(stepOf(opened, PARTS.indexOf("Review")))}
             />
           </>
         )}
@@ -199,20 +206,55 @@ export function ReviewView({ id, version, onFly }: Props) {
         {/* Centred under the text, which is the left half while the file panel is open. */}
         <div
           className={`absolute bottom-5 flex -translate-x-1/2 items-center gap-2 border border-line bg-window p-1.5 shadow-glow [view-transition-name:controls] ${
-            showFile && !finished ? "left-1/4" : "left-1/2"
+            showFile && !finished && !overview ? "left-1/4" : "left-1/2"
           }`}
         >
           <button className="button" onClick={() => go(current - 1)} disabled={current === 0} title="Previous (←)">
             Previous
           </button>
           <span className="caps min-w-18 text-center whitespace-nowrap text-secondary tabular-nums">
-            {finished ? "Done" : `${index + 1} of ${count}`}
+            {overview ? "Overview" : finished ? "Done" : `${index + 1} of ${count}`}
           </span>
           <button className="button button-primary" onClick={() => go(current + 1)} disabled={finished} title="Next (→)">
-            {current === lastStep - 1 ? "Finish" : "Next"}
+            {overview ? "Start" : current === lastStep - 1 ? "Finish" : "Next"}
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Before segment 1: what the MR does and why, then the steps ahead with one line each. */
+function Overview({ review, onOpen }: { review: Review; onOpen: (segment: number) => void }) {
+  return (
+    <div className="flex min-h-0 flex-1 [view-transition-name:segment]">
+      <nav aria-label="Overview" className="w-48 shrink-0 pt-5 pl-6">
+        <h2 className="leading-snug font-semibold">Overview</h2>
+        <div className="mt-1 text-xs text-secondary">{review.segments.length} segments</div>
+      </nav>
+      <article className="mx-auto min-h-0 max-w-4xl min-w-0 flex-1 overflow-y-auto bg-[linear-gradient(90deg,transparent,rgb(6_8_17/0.94)_7%_93%,transparent)] px-14 pt-4 pb-28 [view-transition-name:part]">
+        <div className="markdown text-[17px]">
+          <Markdown components={{ a: ExternalLink }}>{review.overview}</Markdown>
+        </div>
+        <h3 className="caps mt-8 mb-2 text-secondary">The steps</h3>
+        <ol>
+          {review.segments.map((segment, index) => (
+            <li key={index}>
+              <button
+                className="flex w-full gap-3 py-2 text-left transition hover:text-accent"
+                onClick={() => onOpen(index)}
+              >
+                <span className="w-6 shrink-0 text-right text-secondary tabular-nums">{index + 1}.</span>
+                <span className="min-w-0">
+                  <span className="font-semibold">{segment.title}</span>
+                  {segment.summary && <span className="block text-[13px] text-secondary">{segment.summary}</span>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </article>
+      <div className="w-48 shrink-0 max-xl:hidden" />
     </div>
   );
 }

@@ -21,6 +21,7 @@ pub enum Block {
 #[derive(Serialize)]
 pub struct RenderedSegment {
     pub title: String,
+    pub summary: Option<String>,
     pub file: String,
     pub lines: [usize; 2],
     pub context: Vec<Block>,
@@ -40,6 +41,8 @@ pub struct RenderedReview {
     pub source_branch: String,
     pub target_branch: String,
     pub created_at: DateTime<Utc>,
+    /// Markdown; None in reviews saved before overviews existed.
+    pub overview: Option<String>,
     pub segments: Vec<RenderedSegment>,
     /// Full rows of every segment's file, for the full-file panel.
     pub files: BTreeMap<String, Vec<Row>>,
@@ -52,6 +55,7 @@ pub fn render(review: &Review) -> RenderedReview {
         .iter()
         .map(|segment| RenderedSegment {
             title: segment.title.clone(),
+            summary: segment.summary.clone(),
             file: segment.file.clone(),
             lines: segment.lines,
             context: blocks(snapshot, &segment.context, &segment.file),
@@ -76,6 +80,7 @@ pub fn render(review: &Review) -> RenderedReview {
         source_branch: snapshot.source_branch.clone(),
         target_branch: snapshot.target_branch.clone(),
         created_at: review.created_at,
+        overview: review.overview.clone(),
         segments,
         files,
     }

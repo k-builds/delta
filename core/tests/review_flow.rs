@@ -46,6 +46,7 @@ fn repo_with_feature_branch(name: &str) -> PathBuf {
 fn segment(lines: [usize; 2], change: &str) -> Segment {
     Segment {
         title: "Step".into(),
+        summary: Some("Does a step.".into()),
         file: "Greeter.java".into(),
         lines,
         context: "Context.".into(),
@@ -61,7 +62,7 @@ fn findings_must_match_the_review_text() {
     let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
     snapshot.save().unwrap();
     let submit_with = |review: &str, findings: Option<Vec<Finding>>| {
-        submit(&snapshot.id, "Title", vec![Segment { review: review.into(), findings, ..segment([1, 9], "Text.") }])
+        submit(&snapshot.id, "Title", "Why.", vec![Segment { review: review.into(), findings, ..segment([1, 9], "Text.") }])
     };
     let risk = Finding { kind: FindingKind::Risk, summary: "It can fail.".into(), existed_before: false };
     let old_risk = Finding { existed_before: true, ..risk.clone() };
@@ -80,10 +81,29 @@ fn findings_must_match_the_review_text() {
     let review = submit_with(old_text, Some(vec![old_risk.clone()])).unwrap();
     assert_eq!(render(&review).segments[0].findings, Some(vec![old_risk]));
 
-    // A review saved before findings existed still opens.
+    // A review saved before findings, summaries and overviews existed still opens.
     let mut old = serde_json::to_value(&review).unwrap();
     old["segments"][0].as_object_mut().unwrap().remove("findings");
-    assert!(serde_json::from_value::<Review>(old).unwrap().segments[0].findings.is_none());
+    old["segments"][0].as_object_mut().unwrap().remove("summary");
+    old.as_object_mut().unwrap().remove("overview");
+    let old = serde_json::from_value::<Review>(old).unwrap();
+    assert!(old.segments[0].findings.is_none() && old.segments[0].summary.is_none() && old.overview.is_none());
+}
+
+#[test]
+fn overview_and_summaries_are_required() {
+    let repo = repo_with_feature_branch("overview");
+    let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
+    snapshot.save().unwrap();
+
+    let no_summary = Segment { summary: None, ..segment([1, 9], "Text.") };
+    let problems = submit(&snapshot.id, "Title", " ", vec![no_summary]).unwrap_err();
+    assert_eq!(problems, vec!["\"overview\" is empty", "segment 1: \"summary\" is missing or empty"]);
+
+    let review = submit(&snapshot.id, "Title", "Adds a greeting.", vec![segment([1, 9], "Text.")]).unwrap();
+    let rendered = render(&review);
+    assert_eq!(rendered.overview.as_deref(), Some("Adds a greeting."));
+    assert_eq!(rendered.segments[0].summary.as_deref(), Some("Does a step."));
 }
 
 #[test]
@@ -108,7 +128,7 @@ fn submit_reports_every_problem_then_saves_a_good_review() {
 
     // Only covers the call site, has a bad @code range, and points at a missing file.
     let bad = vec![segment([3, 3], "@code 1-99\n\n@code Missing.java 1-2")];
-    let problems = submit(&snapshot.id, "Title", bad).unwrap_err();
+    let problems = submit(&snapshot.id, "Title", "Why.", bad).unwrap_err();
     assert!(problems.iter().any(|p| p.contains("goes past the end of Greeter.java (9 lines)")), "{problems:#?}");
     assert!(problems.iter().any(|p| p.contains("\"Missing.java\" doesn't exist at head")), "{problems:#?}");
     // Like git, the diff adds the closing brace at line 4 and keeps the old one at line 8.
@@ -118,7 +138,7 @@ fn submit_reports_every_problem_then_saves_a_good_review() {
         segment([5, 9], "New method:\n\n@code 6-8"),
         segment([1, 4], "@code 3-3\n\nUses it.\n\n@code Other.java 1-1"),
     ];
-    let review = submit(&snapshot.id, "Extract message()", good).unwrap();
+    let review = submit(&snapshot.id, "Extract message()", "Why.", good).unwrap();
     assert_eq!(review.id, format!("local-{}-feature-main", repo.file_name().unwrap().to_str().unwrap()));
 
     let rendered = render(&review);
@@ -170,7 +190,7 @@ fn hidden_changes_skip_shown_lines_and_join_close_ones() {
     let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
     snapshot.save().unwrap();
     let hidden_lines = |change: &str| -> Vec<Vec<usize>> {
-        let review = submit(&snapshot.id, "Title", vec![segment([1, 9], change)]).unwrap();
+        let review = submit(&snapshot.id, "Title", "Why.", vec![segment([1, 9], change)]).unwrap();
         let blocks = render(&review).segments.remove(0).hidden;
         blocks
             .iter()
