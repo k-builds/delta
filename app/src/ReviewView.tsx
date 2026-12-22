@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Markdown from "react-markdown";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { type Block, type Review, isOutdated, openReview } from "./api";
+import { type Block, type Example, type Review, isOutdated, openReview } from "./api";
 import { CodeBlock, FullFile } from "./Code";
 import { Constellation, PARTS, starsFor } from "./Constellation";
 import { Summary } from "./Summary";
@@ -175,6 +175,8 @@ export function ReviewView({ id, version, onFly }: Props) {
                 key={current}
                 className={`${margins} mx-auto min-h-0 max-w-4xl min-w-0 flex-1 overflow-y-auto bg-[linear-gradient(90deg,transparent,rgb(6_8_17/0.94)_7%_93%,transparent)] pt-4 pb-28 [view-transition-name:part]`}
               >
+                {/* The example leads What changed: the effect first, then the code that makes it. */}
+                {PARTS[part] === "What changed" && segment.example && <ExampleCard example={segment.example} />}
                 <Blocks blocks={[segment.context, segment.change, segment.review][part]} file={segment.file} />
                 {PARTS[part] === "What changed" && <Hidden blocks={segment.hidden} file={segment.file} />}
               </article>
@@ -277,6 +279,39 @@ function Blocks({ blocks, file }: { blocks: Block[]; file: string }) {
     ) : (
       <CodeBlock key={index} file={block.file} diff={block.diff} rows={block.rows} segmentFile={file} />
     ),
+  );
+}
+
+/** One concrete case, before and after the change, side by side. */
+function ExampleCard({ example }: { example: Example }) {
+  const side = (label: string, color: string, text: string) => (
+    <div className="px-4 py-3">
+      <div className={`caps mb-1 ${color}`}>{label}</div>
+      <Inline text={text} />
+    </div>
+  );
+  return (
+    <section aria-label="Example" className="mb-5 border border-line bg-card shadow-glow-soft">
+      <div className="flex gap-2 border-b border-line px-4 py-2">
+        <span className="caps shrink-0 leading-6 text-accent">Example</span>
+        <span className="min-w-0">
+          <Inline text={example.case} />
+        </span>
+      </div>
+      <div className="grid grid-cols-2 divide-x divide-line">
+        {side("Before", "text-removed", example.before)}
+        {side("After", "text-added", example.after)}
+      </div>
+    </section>
+  );
+}
+
+/** A line of markdown without the paragraph around it, so it can sit inside a label or a cell. */
+function Inline({ text }: { text: string }) {
+  return (
+    <span className="markdown">
+      <Markdown components={{ a: ExternalLink, p: ({ children }) => <>{children}</> }}>{text}</Markdown>
+    </span>
   );
 }
 

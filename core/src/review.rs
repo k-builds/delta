@@ -32,10 +32,26 @@ pub struct Segment {
     pub change: String,
     /// Markdown. Is the change correct? Findings labelled Bug / Risk / Question / Nit, or "Looks right."
     pub review: String,
+    /// One concrete case showing the behaviour before and after this change, or null when nothing a
+    /// caller or user can observe changes (a pure refactor, a test, a package marker).
+    // None also in reviews saved before examples existed.
+    #[schemars(required)]
+    pub example: Option<Example>,
     /// Every finding in `review`, worst first, or [] when it looks right.
     // None only in reviews saved before findings existed.
     #[schemars(required)]
     pub findings: Option<Vec<Finding>>,
+}
+
+/// Short markdown, one line each. Inline `code` is fine; no @code tags.
+#[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
+pub struct Example {
+    /// The input or situation, e.g. "A request with a YAML body that is a stream of objects".
+    pub case: String,
+    /// What happened before this MR, e.g. "Rejected with 415 Unsupported Media Type".
+    pub before: String,
+    /// What happens now, e.g. "Read into a `Flux` of objects".
+    pub after: String,
 }
 
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]

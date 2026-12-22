@@ -5,7 +5,7 @@ use std::process::Command;
 use std::sync::Once;
 
 use delta_core::render::{Block, render};
-use delta_core::review::{Finding, FindingKind, Review, Segment, submit};
+use delta_core::review::{Example, Finding, FindingKind, Review, Segment, submit};
 use delta_core::{diff_text, local};
 
 const OLD: &str = "class Greeter {\n    void greet() {\n        print(\"hi\");\n    }\n}\n";
@@ -52,6 +52,7 @@ fn segment(lines: [usize; 2], change: &str) -> Segment {
         context: "Context.".into(),
         change: change.into(),
         review: "**Looks right.**".into(),
+        example: None,
         findings: Some(vec![]),
     }
 }
@@ -85,6 +86,7 @@ fn findings_must_match_the_review_text() {
     let mut old = serde_json::to_value(&review).unwrap();
     old["segments"][0].as_object_mut().unwrap().remove("findings");
     old["segments"][0].as_object_mut().unwrap().remove("summary");
+    old["segments"][0].as_object_mut().unwrap().remove("example");
     old.as_object_mut().unwrap().remove("overview");
     let old = serde_json::from_value::<Review>(old).unwrap();
     assert!(old.segments[0].findings.is_none() && old.segments[0].summary.is_none() && old.overview.is_none());
@@ -100,10 +102,18 @@ fn overview_and_summaries_are_required() {
     let problems = submit(&snapshot.id, "Title", " ", vec![no_summary]).unwrap_err();
     assert_eq!(problems, vec!["\"overview\" is empty", "segment 1: \"summary\" is missing or empty"]);
 
-    let review = submit(&snapshot.id, "Title", "Adds a greeting.", vec![segment([1, 9], "Text.")]).unwrap();
+    let example = Example { case: "Calling `greet()`".into(), before: " ".into(), after: "Prints hi".into() };
+    let empty_before = Segment { example: Some(example.clone()), ..segment([1, 9], "Text.") };
+    let problems = submit(&snapshot.id, "Title", "Why.", vec![empty_before]).unwrap_err();
+    assert_eq!(problems, vec!["segment 1: example \"before\" is empty. Use \"example\": null if there is no example."]);
+
+    let example = Example { before: "Prints hi".into(), ..example };
+    let with_example = Segment { example: Some(example.clone()), ..segment([1, 9], "Text.") };
+    let review = submit(&snapshot.id, "Title", "Adds a greeting.", vec![with_example]).unwrap();
     let rendered = render(&review);
     assert_eq!(rendered.overview.as_deref(), Some("Adds a greeting."));
     assert_eq!(rendered.segments[0].summary.as_deref(), Some("Does a step."));
+    assert_eq!(rendered.segments[0].example, Some(example));
 }
 
 #[test]

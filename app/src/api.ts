@@ -19,9 +19,14 @@ export type Segment = {
   review: Block[];
   /** The segment's changes that none of its parts show. */
   hidden: Block[];
+  /** Null when nothing observable changes, and in reviews written before Delta had examples. */
+  example: Example | null;
   /** Null in reviews written before Delta recorded findings. */
   findings: Finding[] | null;
 };
+
+/** Short markdown, one line each. */
+export type Example = { case: string; before: string; after: string };
 
 export type Finding = { kind: "bug" | "risk" | "question" | "nit"; summary: string; existed_before: boolean };
 

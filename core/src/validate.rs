@@ -57,6 +57,13 @@ fn check_segment(snapshot: &Snapshot, segment: &Segment, name: &str, problems: &
     if segment.summary.as_deref().is_none_or(|summary| summary.trim().is_empty()) {
         problems.push(format!("{name}: \"summary\" is missing or empty"));
     }
+    if let Some(example) = &segment.example {
+        for (field, text) in [("case", &example.case), ("before", &example.before), ("after", &example.after)] {
+            if text.trim().is_empty() {
+                problems.push(format!("{name}: example \"{field}\" is empty. Use \"example\": null if there is no example."));
+            }
+        }
+    }
     check_findings(segment, name, problems);
 }
 

@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use serde::Serialize;
 
 use crate::diff::{Kind, Row, numbered, rows};
-use crate::review::{Finding, Review, Segment, code_tags};
+use crate::review::{Example, Finding, Review, Segment, code_tags};
 use crate::snapshot::Snapshot;
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -29,6 +29,7 @@ pub struct RenderedSegment {
     pub review: Vec<Block>,
     /// The segment's changes that none of its parts show, so the app can say what was left out.
     pub hidden: Vec<Block>,
+    pub example: Option<Example>,
     pub findings: Option<Vec<Finding>>,
 }
 
@@ -62,6 +63,7 @@ pub fn render(review: &Review) -> RenderedReview {
             change: blocks(snapshot, &segment.change, &segment.file),
             review: blocks(snapshot, &segment.review, &segment.file),
             hidden: hidden(snapshot, segment),
+            example: segment.example.clone(),
             findings: segment.findings.clone(),
         })
         .collect();
