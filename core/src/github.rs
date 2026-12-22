@@ -64,6 +64,12 @@ fn pull_request(host: &str, repo: &str, number: u64) -> Result<Value> {
 
 /// A file's bytes at a commit, or None if it doesn't exist there.
 pub fn file_at(host: &str, repo: &str, sha: &str, path: &str) -> Result<Option<Vec<u8>>> {
+    // Without a token the API allows only 60 requests an hour, and a review needs two per file.
+    // Public files on github.com come from raw.githubusercontent.com instead, which doesn't count.
+    if host == "github.com" && config::token(host).is_none() {
+        let url = format!("https://raw.githubusercontent.com/{repo}/{sha}/{}", encode_path(path));
+        return get(host, &url, &[]);
+    }
     let url = api(host, &format!("/repos/{repo}/contents/{}?ref={sha}", encode_path(path)));
     get(host, &url, &headers(host, true))
 }
