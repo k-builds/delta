@@ -175,8 +175,8 @@ export function ReviewView({ id, version, onFly }: Props) {
                 key={current}
                 className={`${margins} mx-auto min-h-0 max-w-4xl min-w-0 flex-1 overflow-y-auto bg-[linear-gradient(90deg,transparent,rgb(6_8_17/0.94)_7%_93%,transparent)] pt-4 pb-28 [view-transition-name:part]`}
               >
-                <Blocks blocks={[segment.context, segment.change, segment.review][part]} />
-                {PARTS[part] === "What changed" && <Hidden blocks={segment.hidden} />}
+                <Blocks blocks={[segment.context, segment.change, segment.review][part]} file={segment.file} />
+                {PARTS[part] === "What changed" && <Hidden blocks={segment.hidden} file={segment.file} />}
               </article>
               {/* Balances the rail so the text stays centred, when there's room. */}
               {!showFile && <div className="w-48 shrink-0 max-xl:hidden" />}
@@ -267,20 +267,21 @@ function animate(move: "part" | "segment", forward: boolean, update: () => void)
   document.startViewTransition(() => flushSync(update));
 }
 
-function Blocks({ blocks }: { blocks: Block[] }) {
+/** `file` is the segment's file. */
+function Blocks({ blocks, file }: { blocks: Block[]; file: string }) {
   return blocks.map((block, index) =>
     block.type === "markdown" ? (
       <div key={index} className="markdown">
         <Markdown components={{ a: ExternalLink }}>{block.text}</Markdown>
       </div>
     ) : (
-      <CodeBlock key={index} file={block.file} diff={block.diff} rows={block.rows} />
+      <CodeBlock key={index} file={block.file} diff={block.diff} rows={block.rows} segmentFile={file} />
     ),
   );
 }
 
 /** Says how many changed lines the commentary left out, and opens to show them. */
-function Hidden({ blocks }: { blocks: Block[] }) {
+function Hidden({ blocks, file }: { blocks: Block[]; file: string }) {
   const rows = blocks.flatMap((block) => (block.type === "code" ? block.rows : []));
   const count = rows.filter((row) => row.kind !== "same" && row.text.trim()).length;
   if (count === 0) return null;
@@ -291,7 +292,7 @@ function Hidden({ blocks }: { blocks: Block[] }) {
           {count} more changed {count === 1 ? "line" : "lines"} not shown
         </span>
       </summary>
-      <Blocks blocks={blocks} />
+      <Blocks blocks={blocks} file={file} />
     </details>
   );
 }
