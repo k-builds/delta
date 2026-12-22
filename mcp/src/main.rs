@@ -2,7 +2,7 @@
 //! guided Delta review. Three tools: get_mr_diff → read_file (as needed) → submit_review.
 
 use delta_core::link::{self, Link};
-use delta_core::review::{self, Segment};
+use delta_core::review::{self, Example, Segment};
 use delta_core::snapshot::Snapshot;
 use delta_core::{diff_text, github, gitlab, local};
 use rmcp::handler::server::router::{prompt::PromptRouter, tool::ToolRouter};
@@ -54,6 +54,10 @@ struct SubmitReviewArgs {
     title: String,
     /// Markdown shown before the first segment: what the MR does and why, in two or three plain sentences.
     overview: String,
+    /// The MR's overall behaviour change as one concrete case, shown with the overview, or null for
+    /// an MR that changes nothing a caller or user can observe (a refactor, tests only).
+    #[schemars(required)]
+    example: Option<Example>,
     /// The review's segments, in reading order.
     segments: Vec<Segment>,
 }
@@ -112,7 +116,7 @@ impl Delta {
     /// nothing is saved and every problem is listed: fix them all and call again.
     #[tool]
     async fn submit_review(&self, Parameters(args): Parameters<SubmitReviewArgs>) -> Result<String, String> {
-        blocking(move || match review::submit(&args.diff_id, &args.title, &args.overview, args.segments) {
+        blocking(move || match review::submit(&args.diff_id, &args.title, &args.overview, args.example, args.segments) {
             Ok(review) => Ok(format!(
                 "Saved \"{}\" ({} segments). Open Delta to read it.",
                 review.title,

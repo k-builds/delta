@@ -1,7 +1,7 @@
 //! Check a review's segments against the MR. Every problem is a sentence the agent can act on.
 
 use crate::diff::{Kind, line_count, rows};
-use crate::review::{CODE_TAG, FindingKind, Segment, code_tags};
+use crate::review::{CODE_TAG, Example, FindingKind, Segment, code_tags};
 use crate::snapshot::{Snapshot, Status};
 
 pub fn check(snapshot: &Snapshot, segments: &[Segment]) -> Vec<String> {
@@ -58,13 +58,17 @@ fn check_segment(snapshot: &Snapshot, segment: &Segment, name: &str, problems: &
         problems.push(format!("{name}: \"summary\" is missing or empty"));
     }
     if let Some(example) = &segment.example {
-        for (field, text) in [("case", &example.case), ("before", &example.before), ("after", &example.after)] {
-            if text.trim().is_empty() {
-                problems.push(format!("{name}: example \"{field}\" is empty. Use \"example\": null if there is no example."));
-            }
-        }
+        check_example(example, &format!("{name}: example"), problems);
     }
     check_findings(segment, name, problems);
+}
+
+pub fn check_example(example: &Example, name: &str, problems: &mut Vec<String>) {
+    for (field, text) in [("case", &example.case), ("before", &example.before), ("after", &example.after)] {
+        if text.trim().is_empty() {
+            problems.push(format!("{name} \"{field}\" is empty. Use \"example\": null if there is no example."));
+        }
+    }
 }
 
 /// The findings list must match the labels in the review text, since the app shows both.

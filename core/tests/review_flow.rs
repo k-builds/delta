@@ -63,7 +63,7 @@ fn findings_must_match_the_review_text() {
     let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
     snapshot.save().unwrap();
     let submit_with = |review: &str, findings: Option<Vec<Finding>>| {
-        submit(&snapshot.id, "Title", "Why.", vec![Segment { review: review.into(), findings, ..segment([1, 9], "Text.") }])
+        submit(&snapshot.id, "Title", "Why.", None, vec![Segment { review: review.into(), findings, ..segment([1, 9], "Text.") }])
     };
     let risk = Finding { kind: FindingKind::Risk, summary: "It can fail.".into(), existed_before: false };
     let old_risk = Finding { existed_before: true, ..risk.clone() };
@@ -99,19 +99,21 @@ fn overview_and_summaries_are_required() {
     snapshot.save().unwrap();
 
     let no_summary = Segment { summary: None, ..segment([1, 9], "Text.") };
-    let problems = submit(&snapshot.id, "Title", " ", vec![no_summary]).unwrap_err();
+    let problems = submit(&snapshot.id, "Title", " ", None, vec![no_summary]).unwrap_err();
     assert_eq!(problems, vec!["\"overview\" is empty", "segment 1: \"summary\" is missing or empty"]);
 
-    let example = Example { case: "Calling `greet()`".into(), before: " ".into(), after: "Prints hi".into() };
+    let example = Example { case: "calling `greet()`".into(), before: " ".into(), after: "Prints hi".into() };
     let empty_before = Segment { example: Some(example.clone()), ..segment([1, 9], "Text.") };
-    let problems = submit(&snapshot.id, "Title", "Why.", vec![empty_before]).unwrap_err();
-    assert_eq!(problems, vec!["segment 1: example \"before\" is empty. Use \"example\": null if there is no example."]);
+    let problems = submit(&snapshot.id, "Title", "Why.", Some(example.clone()), vec![empty_before]).unwrap_err();
+    let empty = "\"before\" is empty. Use \"example\": null if there is no example.";
+    assert_eq!(problems, vec![format!("segment 1: example {empty}"), format!("example {empty}")]);
 
-    let example = Example { before: "Prints hi".into(), ..example };
+    let example = Example { before: "Prints hello".into(), ..example };
     let with_example = Segment { example: Some(example.clone()), ..segment([1, 9], "Text.") };
-    let review = submit(&snapshot.id, "Title", "Adds a greeting.", vec![with_example]).unwrap();
+    let review = submit(&snapshot.id, "Title", "Adds a greeting.", Some(example.clone()), vec![with_example]).unwrap();
     let rendered = render(&review);
     assert_eq!(rendered.overview.as_deref(), Some("Adds a greeting."));
+    assert_eq!(rendered.example.as_ref(), Some(&example));
     assert_eq!(rendered.segments[0].summary.as_deref(), Some("Does a step."));
     assert_eq!(rendered.segments[0].example, Some(example));
 }
@@ -138,7 +140,7 @@ fn submit_reports_every_problem_then_saves_a_good_review() {
 
     // Only covers the call site, has a bad @code range, and points at a missing file.
     let bad = vec![segment([3, 3], "@code 1-99\n\n@code Missing.java 1-2")];
-    let problems = submit(&snapshot.id, "Title", "Why.", bad).unwrap_err();
+    let problems = submit(&snapshot.id, "Title", "Why.", None, bad).unwrap_err();
     assert!(problems.iter().any(|p| p.contains("goes past the end of Greeter.java (9 lines)")), "{problems:#?}");
     assert!(problems.iter().any(|p| p.contains("\"Missing.java\" doesn't exist at head")), "{problems:#?}");
     // Like git, the diff adds the closing brace at line 4 and keeps the old one at line 8.
@@ -148,7 +150,7 @@ fn submit_reports_every_problem_then_saves_a_good_review() {
         segment([5, 9], "New method:\n\n@code 6-8"),
         segment([1, 4], "@code 3-3\n\nUses it.\n\n@code Other.java 1-1"),
     ];
-    let review = submit(&snapshot.id, "Extract message()", "Why.", good).unwrap();
+    let review = submit(&snapshot.id, "Extract message()", "Why.", None, good).unwrap();
     assert_eq!(review.id, format!("local-{}-feature-main", repo.file_name().unwrap().to_str().unwrap()));
 
     let rendered = render(&review);
@@ -200,7 +202,7 @@ fn hidden_changes_skip_shown_lines_and_join_close_ones() {
     let snapshot = local::snapshot(repo.to_str().unwrap(), "main").unwrap();
     snapshot.save().unwrap();
     let hidden_lines = |change: &str| -> Vec<Vec<usize>> {
-        let review = submit(&snapshot.id, "Title", "Why.", vec![segment([1, 9], change)]).unwrap();
+        let review = submit(&snapshot.id, "Title", "Why.", None, vec![segment([1, 9], change)]).unwrap();
         let blocks = render(&review).segments.remove(0).hidden;
         blocks
             .iter()

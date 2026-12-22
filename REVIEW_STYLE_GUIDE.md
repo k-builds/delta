@@ -34,6 +34,22 @@ Tell the change as a story. Each segment may build on what earlier segments expl
 The reader sees the overview before segment 1, followed by the list of segment titles with each segment's `summary`.
 - **`overview`:** two or three plain sentences. What the MR does for a user or caller, and why it was needed (the problem before). No code, no `@code` tags, no class names the reader can't place yet.
 - **`summary`** (one per segment): one plain sentence saying what that step does, e.g. "Adds a helper that turns a failed request into an error response." Don't repeat the title.
+- **`example`** (for the whole MR): the overall behaviour change, shown as a card under the overview. See below.
+
+## Behaviour change cards
+
+A card shows one concrete case: **When** `case` → **Before** `before` → **After** `after`. Each is one short line in plain words; inline `code` is fine.
+- `case` is read after "When", e.g. "a client sends a YAML request body".
+- `before` / `after` say what the caller or user sees, e.g. "Rejected with 415 Unsupported Media Type" → "Parsed into the handler's object".
+- Pick the case that best shows the point of the change: a real input, request or call.
+
+**Where cards go:**
+- **The MR's `example`** gives the overall effect. It's `null` only when the MR changes nothing anyone can observe (a refactor, tests only).
+- **A segment's `example`** is only for a change **that segment's own code makes**: a fixed method, a new option a caller can now use, a feature switched on. Otherwise use `null`:
+  - new classes or helpers that nothing uses yet (the change shows up in the segment that wires them in);
+  - refactors, renames, tests, package markers;
+  - a segment that repeats an earlier change, or would just repeat the MR's card.
+- In an MR that fixes one method, the MR's card and that segment's card may be the same.
 
 ## The three parts of every segment
 
@@ -47,11 +63,7 @@ The reader sees the overview before segment 1, followed by the list of segment t
 - When the new code handles several cases, list them as short bullets: **case:** what happens.
 - End with a one-line **Why:** saying what went wrong before.
 - When a segment repeats an earlier change, one line is enough: "The same swap as segment 2." Its Context and Review can be one or two sentences too.
-- **`example`:** one concrete case the reader can picture, shown as a Before / After card at the top of What changed, before your text. Pick the case that best shows the point of the change: a real input, request or call, and what the caller or user sees.
-  - `case`: the situation, e.g. "A request whose body is YAML".
-  - `before` / `after`: what happened before this MR and what happens now, e.g. "Rejected with 415 Unsupported Media Type" → "Read into the handler's object".
-  - Keep each to one short line in plain words. Don't repeat the text above it.
-  - Use `null` when nothing a caller or user can observe changes: a pure refactor, a renamed variable, a test, a package marker. When a segment repeats an earlier change, `null` too.
+- **`example`:** a "Behaviour change" card at the top of What changed, for when **this segment's own code** changes what a caller or user sees. See [Behaviour change cards](#behaviour-change-cards).
 
 ### 3. Review: is this change correct?
 - Be honest and specific. "Looks right" is a fine verdict when it is true. Don't invent problems.
@@ -95,7 +107,7 @@ The code under review is often written by AI, and the human reviewer's job is th
 
 ## Submitting
 
-Submit the review with `submit_review`: the `diff_id`, a `title` (the MR's title), the `overview`, and the segments in reading order. Each segment has `title`, `summary`, `file`, `lines`, `context`, `change`, `example` (or `null`), `review` and `findings`.
+Submit the review with `submit_review`: the `diff_id`, a `title` (the MR's title), the `overview`, the MR's `example` (or `null`), and the segments in reading order. Each segment has `title`, `summary`, `file`, `lines`, `context`, `change`, `example` (or `null`), `review` and `findings`.
 
 - `file` is a changed file's path, exactly as shown in the diff.
 - `lines` is an inclusive range `[start, end]`, using the line numbers printed in the diff. Those are the **new** file's numbers, and a removed line carries the number of the line now in its place, so a range covers the removals inside it too. The reader's full-file view centres on this range.

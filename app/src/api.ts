@@ -40,12 +40,14 @@ export type Review = {
   created_at: string;
   /** Markdown shown before segment 1. Null in reviews written before Delta had overviews. */
   overview: string | null;
+  /** The MR's overall behaviour change, shown with the overview. */
+  example: Example | null;
   segments: Segment[];
   /** Full rows of each segment's file, for the full-file panel. */
   files: Record<string, Row[]>;
 };
 
-export type ReviewSummary = Omit<Review, "overview" | "segments" | "files">;
+export type ReviewSummary = Omit<Review, "overview" | "example" | "segments" | "files">;
 
 export type Host = { host: string; has_token: boolean };
 

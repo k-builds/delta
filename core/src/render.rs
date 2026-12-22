@@ -44,6 +44,7 @@ pub struct RenderedReview {
     pub created_at: DateTime<Utc>,
     /// Markdown; None in reviews saved before overviews existed.
     pub overview: Option<String>,
+    pub example: Option<Example>,
     pub segments: Vec<RenderedSegment>,
     /// Full rows of every segment's file, for the full-file panel.
     pub files: BTreeMap<String, Vec<Row>>,
@@ -83,6 +84,7 @@ pub fn render(review: &Review) -> RenderedReview {
         target_branch: snapshot.target_branch.clone(),
         created_at: review.created_at,
         overview: review.overview.clone(),
+        example: review.example.clone(),
         segments,
         files,
     }

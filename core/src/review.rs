@@ -32,8 +32,8 @@ pub struct Segment {
     pub change: String,
     /// Markdown. Is the change correct? Findings labelled Bug / Risk / Question / Nit, or "Looks right."
     pub review: String,
-    /// One concrete case showing the behaviour before and after this change, or null when nothing a
-    /// caller or user can observe changes (a pure refactor, a test, a package marker).
+    /// The behaviour this segment's own code changes, as one concrete case, or null when it changes
+    /// nothing a caller or user can observe on its own (new code nothing uses yet, a refactor, a test).
     // None also in reviews saved before examples existed.
     #[schemars(required)]
     pub example: Option<Example>,
@@ -46,7 +46,7 @@ pub struct Segment {
 /// Short markdown, one line each. Inline `code` is fine; no @code tags.
 #[derive(Serialize, Deserialize, JsonSchema, Clone, Debug, PartialEq)]
 pub struct Example {
-    /// The input or situation, e.g. "A request with a YAML body that is a stream of objects".
+    /// The situation, read after "When", e.g. "a client sends a YAML request body".
     pub case: String,
     /// What happened before this MR, e.g. "Rejected with 415 Unsupported Media Type".
     pub before: String,
@@ -84,6 +84,9 @@ pub struct Review {
     /// Markdown shown before the first segment. None in reviews saved before overviews existed.
     #[serde(default)]
     pub overview: Option<String>,
+    /// The MR's overall behaviour change, shown with the overview. None when there isn't one.
+    #[serde(default)]
+    pub example: Option<Example>,
     pub snapshot: Snapshot,
     pub segments: Vec<Segment>,
 }
@@ -106,6 +109,7 @@ pub fn submit(
     diff_id: &str,
     title: &str,
     overview: &str,
+    example: Option<Example>,
     segments: Vec<Segment>,
 ) -> std::result::Result<Review, Vec<String>> {
     let mut snapshot = Snapshot::load(diff_id).map_err(|e| vec![e])?;
@@ -124,6 +128,9 @@ pub fn submit(
     if overview.trim().is_empty() {
         problems.insert(0, "\"overview\" is empty".to_string());
     }
+    if let Some(example) = &example {
+        validate::check_example(example, "example", &mut problems);
+    }
     if !problems.is_empty() {
         return Err(problems);
     }
@@ -133,6 +140,7 @@ pub fn submit(
         created_at: Utc::now(),
         title: title.to_string(),
         overview: Some(overview.to_string()),
+        example,
         snapshot,
         segments,
     };

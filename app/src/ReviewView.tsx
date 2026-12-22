@@ -238,6 +238,11 @@ function Overview({ review, onOpen }: { review: Review; onOpen: (segment: number
         <div className="markdown text-[17px]">
           <Markdown components={{ a: ExternalLink }}>{review.overview}</Markdown>
         </div>
+        {review.example && (
+          <div className="mt-6">
+            <ExampleCard example={review.example} />
+          </div>
+        )}
         <h3 className="caps mt-8 mb-2 text-secondary">The steps</h3>
         <ol>
           {review.segments.map((segment, index) => (
@@ -282,7 +287,7 @@ function Blocks({ blocks, file }: { blocks: Block[]; file: string }) {
   );
 }
 
-/** One concrete case, before and after the change, side by side. */
+/** A behaviour change as one concrete case: when this happens, before and after side by side. */
 function ExampleCard({ example }: { example: Example }) {
   const side = (label: string, color: string, text: string) => (
     <div className="px-4 py-3">
@@ -291,12 +296,12 @@ function ExampleCard({ example }: { example: Example }) {
     </div>
   );
   return (
-    <section aria-label="Example" className="mb-5 border border-line bg-card shadow-glow-soft">
-      <div className="flex gap-2 border-b border-line px-4 py-2">
-        <span className="caps shrink-0 leading-6 text-accent">Example</span>
-        <span className="min-w-0">
-          <Inline text={example.case} />
-        </span>
+    <section aria-label="Behaviour change" className="mb-5 border border-line bg-card shadow-glow-soft">
+      <div className="border-b border-line px-4 py-2">
+        <div className="caps text-accent">Behaviour change</div>
+        <div>
+          <b>When</b> <Inline text={example.case} />
+        </div>
       </div>
       <div className="grid grid-cols-2 divide-x divide-line">
         {side("Before", "text-removed", example.before)}
